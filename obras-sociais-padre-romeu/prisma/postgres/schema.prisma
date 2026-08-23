@@ -1,0 +1,141 @@
+generator client {
+    provider = "prisma-client"
+    output = "../../src/generated/prisma-postgres"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum UserType {
+    BENEFICIARIO
+    AGENTE
+    ADMIN
+}
+
+model User {
+    id Int @id @default(autoincrement())
+    name String @db.VarChar(150)
+    cpf String @unique @db.VarChar(14)
+    birthDate DateTime? @map("date_birth") @db.Date
+    phone String? @db.VarChar(20)
+    email String? @db.VarChar(150)
+    address String? @db.VarChar(200)
+    userType UserType @map("user_type")
+    registrationDate DateTime @default(now()) @map("registration_date") @db.Date
+
+    recipient Recipient?
+    agent Agent?
+
+    @@map("user")
+}
+
+model Recipient {
+    userId Int @id @map("user_id")
+    user User @relation(fields: [userId], references: [id])
+    familyId Int @unique @map("family_id")
+    family Family @relation(fields: [familyId], references: [id])
+    vulnerabilityStatus String? @map("vulnerability_status") @db.VarChar(100)
+    individualIncome Decimal? @map("individual_income") @db.Decimal(10, 2)
+    observations String?
+
+    services Service[]
+
+    @@map("recipient")
+}
+
+model Agent {
+    userId Int @id @map("user_id")
+    user User @relation(fields: [userId], references: [id])
+    function String? @db.VarChar(100)
+    entryDate DateTime? @map("entry_date") @db.Date
+    areaExpertise String? @map("area_expertise") @db.VarChar(100)
+
+    coordinatedPastoral Pastoral[] @relation("Coordinator")
+    performance Performance[]
+    activities Activity[]
+
+    @@map("agent")
+}
+
+model Family {
+    id Int @id @default(autoincrement())
+    personChangeName String @map("person_change_name") @db.VarChar(150)
+    address String? @db.VarChar(200)
+    totalFamilyIncome Decimal? @map("total_family_income") @db.Decimal(10, 2)
+    membersNumber Int? @map("member_number")
+
+    recipient Recipient?
+    dependents Dependent[]
+
+    @@map("family")
+}
+
+model Dependent {
+    id Int @id @default(autoincrement())
+    familyId Int @map("family_id")
+    family Family @relation(fields: [familyId], references: [id])
+    name String @db.VarChar(150)
+    birthDate DateTime? @map("birth_date") @db.Date
+    kinship String? @db.VarChar(50)
+    observations String?
+
+    @@map("dependent")
+}
+
+model Pastoral {
+    id Int @id @default(autoincrement())
+    name String @db.VarChar(150)
+    description String?
+    areaExpertise String? @map("area_expertise") @db.VarChar(100)
+    coordinatorId Int @map("coordinator_id")
+    coordinator Agent @relation("Coordinator", fields: [coordinatorId], references: [userId])
+
+    performances Performance[]
+    activities Activity[]
+
+    @@map("pastoral")
+}
+
+model Performance {
+    agentId Int @map("agent_id")
+    agent Agent @relation(fields: [agentId], references: [userId])
+    pastoralId Int @map("pastoral_id")
+    pastoral Pastoral @relation(fields: [pastoralId], references: [id])
+    rolePastoral String? @map("role_pastoral") @db.VarChar(100)
+    startDate DateTime @map("start_date") @db.Date
+    endDate DateTime? @map("end_date") @db.Date
+    status String? @db.VarChar(20)
+
+    @@id([agentId, pastoralId])
+    @@map("performance")
+}
+
+model Activity {
+    id Int @id @default(autoincrement())
+    pastoralId Int @map("pastoral_id")
+    pastoral Pastoral @relation(fields: [pastoralId], references: [id])
+    responsibleAgentId Int @map("responsible_agent_id")
+    responsibleAgent Agent @relation(fields: [responsibleAgentId], references: [userId])
+    activityType String? @map("activity_type") @db.VarChar(50)
+    title String @db.VarChar(150)
+    dateTime DateTime @map("date_time")
+    location String? @db.VarChar(150)
+
+    services Service[]
+
+    @@map("activity")
+}
+
+model Service {
+    id Int @id @default(autoincrement())
+    activityId Int @map("activity_id")
+    activity Activity @relation(fields: [activityId], references: [id])
+    recipientId Int @map("recipient_id")
+    recipient Recipient @relation(fields: [recipientId], references: [userId])
+    serviceDate DateTime @map("service_date")
+    observations String?
+
+    @@map("service")
+}
+
