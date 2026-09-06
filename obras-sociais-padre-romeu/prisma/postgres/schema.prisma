@@ -10,7 +10,6 @@ datasource db {
 enum UserType {
     BENEFICIARIO
     AGENTE
-    ADMIN
 }
 
 model User {
