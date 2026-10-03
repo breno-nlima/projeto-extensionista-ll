@@ -1,3 +1,5 @@
+export type VulnerabilityRisk = "BAIXO" | "MEDIO" | "ALTO";
+
 export interface CreateRecipientInput {
   name: string;
   cpf: string;
@@ -7,6 +9,7 @@ export interface CreateRecipientInput {
   address?: string;
   familyId: number;
   vulnerabilityStatus?: string;
+  vulnerabilityRisk?: VulnerabilityRisk;
   individualIncome?: number;
   notes?: string;
 }
@@ -18,6 +21,7 @@ export interface UpdateRecipientInput {
   address?: string;
   familyId?: number;
   vulnerabilityStatus?: string;
+  vulnerabilityRisk?: VulnerabilityRisk;
   individualIncome?: number;
   notes?: string;
 }
@@ -26,6 +30,7 @@ export interface Recipient {
   userId: number;
   familyId: number;
   vulnerabilityStatus: string | null;
+  vulnerabilityRisk: VulnerabilityRisk | null;
   individualIncome: number | null;
   notes: string | null;
   user: {
@@ -33,13 +38,25 @@ export interface Recipient {
     cpf: string;
     email: string | null;
     phone: string | null;
+    address: string | null;
   };
+}
+
+// RN02 — resumo público (nome/CPF/endereço), sem dado sensível.
+// A decisão de QUANDO usar este em vez de "Recipient" é do service, não do repository.
+export interface RecipientSummary {
+  userId: number;
+  name: string;
+  cpf: string;
+  address: string | null;
 }
 
 export interface IRecipientRepository {
   create(data: CreateRecipientInput): Promise<Recipient>;
   findById(userId: number): Promise<Recipient | null>;
   findAll(): Promise<Recipient[]>;
+  findSummaryById(userId: number): Promise<RecipientSummary | null>;
+  findSummaryAll(): Promise<RecipientSummary[]>;
   update(userId: number, data: UpdateRecipientInput): Promise<Recipient>;
   delete(userId: number): Promise<void>;
 }
