@@ -4,26 +4,39 @@ import type {
   CreateRecipientInput,
   UpdateRecipientInput,
   Recipient,
+  RecipientSummary,
+  VulnerabilityRisk,
 } from "@/repositories/interfaces/recipient.repository.interface";
 
 const recipientSelect = {
   userId: true,
   familyId: true,
   vulnerabilityStatus: true,
+  vulnerabilityRisk: true,
   individualIncome: true,
   observations: true,
-  user: { select: { name: true, cpf: true, email: true, phone: true } },
+  user: { select: { name: true, cpf: true, email: true, phone: true, address: true } },
 } as const;
 
-// Tipo escrito à mão (sem importar o client gerado do Prisma).
-// ⚠️ Se mudar um campo no schema.prisma (nome, nullability, novo campo), atualize aqui também.
+// RN02 — só os campos que a entrevista define como públicos
+const recipientSummarySelect = {
+  userId: true,
+  user: { select: { name: true, cpf: true, address: true } },
+} as const;
+
 type RecipientRaw = {
   userId: number;
   familyId: number;
   vulnerabilityStatus: string | null;
-  individualIncome: unknown; // é Decimal no Prisma — nunca tipar como number direto
+  vulnerabilityRisk: VulnerabilityRisk | null;
+  individualIncome: unknown; // é Decimal no Prisma
   observations: string | null;
-  user: { name: string; cpf: string; email: string | null; phone: string | null };
+  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
+};
+
+type RecipientSummaryRaw = {
+  userId: number;
+  user: { name: string; cpf: string; address: string | null };
 };
 
 function toRecipient(raw: RecipientRaw): Recipient {
@@ -31,6 +44,7 @@ function toRecipient(raw: RecipientRaw): Recipient {
     userId: raw.userId,
     familyId: raw.familyId,
     vulnerabilityStatus: raw.vulnerabilityStatus,
+    vulnerabilityRisk: raw.vulnerabilityRisk,
     individualIncome:
       raw.individualIncome === null || raw.individualIncome === undefined
         ? null
@@ -40,9 +54,17 @@ function toRecipient(raw: RecipientRaw): Recipient {
   };
 }
 
+function toRecipientSummary(raw: RecipientSummaryRaw): RecipientSummary {
+  return {
+    userId: raw.userId,
+    name: raw.user.name,
+    cpf: raw.user.cpf,
+    address: raw.user.address,
+  };
+}
+
 export class RecipientRepository implements IRecipientRepository {
   async create(data: CreateRecipientInput): Promise<Recipient> {
-    // Cria User + Recipient atomicamente (nested write)
     const created = await prismaPostgres.user.create({
       data: {
         name: data.name,
@@ -56,6 +78,7 @@ export class RecipientRepository implements IRecipientRepository {
           create: {
             familyId: data.familyId,
             vulnerabilityStatus: data.vulnerabilityStatus,
+            vulnerabilityRisk: data.vulnerabilityRisk,
             individualIncome: data.individualIncome,
             observations: data.notes,
           },
@@ -76,15 +99,27 @@ export class RecipientRepository implements IRecipientRepository {
     return raw.map(toRecipient);
   }
 
+  async findSummaryById(userId: number): Promise<RecipientSummary | null> {
+    const raw = await prismaPostgres.recipient.findUnique({
+      where: { userId },
+      select: recipientSummarySelect,
+    });
+    return raw ? toRecipientSummary(raw) : null;
+  }
+
+  async findSummaryAll(): Promise<RecipientSummary[]> {
+    const raw = await prismaPostgres.recipient.findMany({ select: recipientSummarySelect });
+    return raw.map(toRecipientSummary);
+  }
+
   async update(userId: number, data: UpdateRecipientInput): Promise<Recipient> {
-    // Escrita e leitura separadas (misturar "data" com relação aninhada + "select"
-    // no mesmo update deu erro de tipagem instável nessa versão do Prisma)
     await prismaPostgres.$transaction([
       prismaPostgres.recipient.update({
         where: { userId },
         data: {
           familyId: data.familyId,
           vulnerabilityStatus: data.vulnerabilityStatus,
+          vulnerabilityRisk: data.vulnerabilityRisk,
           individualIncome: data.individualIncome,
           observations: data.notes,
         },
@@ -103,7 +138,6 @@ export class RecipientRepository implements IRecipientRepository {
   }
 
   async delete(userId: number): Promise<void> {
-    // apagar o User já apaga o Recipient junto (relação 1:1 com cascade)
     await prismaPostgres.user.delete({ where: { id: userId } });
   }
 }

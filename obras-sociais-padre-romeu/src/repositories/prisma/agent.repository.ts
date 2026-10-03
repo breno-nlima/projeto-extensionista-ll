@@ -4,6 +4,7 @@ import type {
   CreateAgentInput,
   UpdateAgentInput,
   Agent,
+  AgentAccessLevel,
 } from "@/repositories/interfaces/agent.repository.interface";
 
 const agentSelect = {
@@ -11,16 +12,17 @@ const agentSelect = {
   function: true,
   entryDate: true,
   areaExpertise: true,
-  user: { select: { name: true, cpf: true, email: true, phone: true } },
+  accessLevel: true,
+  user: { select: { name: true, cpf: true, email: true, phone: true, address: true } },
 } as const;
 
-// interface pública usa role/joinDate/areaOfWork; banco usa function/entryDate/areaExpertise
 type AgentRaw = {
   userId: number;
   function: string | null;
   entryDate: Date | null;
   areaExpertise: string | null;
-  user: { name: string; cpf: string; email: string | null; phone: string | null };
+  accessLevel: AgentAccessLevel;
+  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
 };
 
 function toAgent(raw: AgentRaw): Agent {
@@ -29,6 +31,7 @@ function toAgent(raw: AgentRaw): Agent {
     role: raw.function,
     joinDate: raw.entryDate,
     areaOfWork: raw.areaExpertise,
+    accessLevel: raw.accessLevel,
     user: raw.user,
   };
 }
@@ -49,6 +52,7 @@ export class AgentRepository implements IAgentRepository {
             function: data.role,
             entryDate: data.joinDate,
             areaExpertise: data.areaOfWork,
+            accessLevel: data.accessLevel ?? "AGENTE",
           },
         },
       },
@@ -71,7 +75,12 @@ export class AgentRepository implements IAgentRepository {
     await prismaPostgres.$transaction([
       prismaPostgres.agent.update({
         where: { userId },
-        data: { function: data.role, entryDate: data.joinDate, areaExpertise: data.areaOfWork },
+        data: {
+          function: data.role,
+          entryDate: data.joinDate,
+          areaExpertise: data.areaOfWork,
+          accessLevel: data.accessLevel,
+        },
       }),
       prismaPostgres.user.update({
         where: { id: userId },

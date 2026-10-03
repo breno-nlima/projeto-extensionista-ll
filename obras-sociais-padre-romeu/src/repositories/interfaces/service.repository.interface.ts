@@ -1,6 +1,6 @@
 export interface CreateServiceInput {
   activityId: number;
-  recipientId: number;
+  recipientId?: number;
   serviceDate: Date;
   notes?: string;
 }
@@ -8,7 +8,7 @@ export interface CreateServiceInput {
 export interface Service {
   id: number;
   activityId: number;
-  recipientId: number;
+  recipientId: number | null;
   serviceDate: Date;
   notes: string | null;
 }

@@ -16,7 +16,7 @@ const serviceSelect = {
 type ServiceRaw = {
   id: number;
   activityId: number;
-  recipientId: number;
+  recipientId: number | null;
   serviceDate: Date;
   observations: string | null;
 };

@@ -1,3 +1,5 @@
+export type AgentAccessLevel = "AGENTE" | "COORDENADOR" | "EQUIPE_MEDICA";
+
 export interface CreateAgentInput {
   name: string;
   cpf: string;
@@ -8,6 +10,7 @@ export interface CreateAgentInput {
   role?: string;
   joinDate?: Date;
   areaOfWork?: string;
+  accessLevel?: AgentAccessLevel; // default AGENTE se não informado
 }
 
 export interface UpdateAgentInput {
@@ -18,6 +21,7 @@ export interface UpdateAgentInput {
   role?: string;
   joinDate?: Date;
   areaOfWork?: string;
+  accessLevel?: AgentAccessLevel;
 }
 
 export interface Agent {
@@ -25,11 +29,13 @@ export interface Agent {
   role: string | null;
   joinDate: Date | null;
   areaOfWork: string | null;
+  accessLevel: AgentAccessLevel;
   user: {
     name: string;
     cpf: string;
     email: string | null;
     phone: string | null;
+    address: string | null;
   };
 }
 
