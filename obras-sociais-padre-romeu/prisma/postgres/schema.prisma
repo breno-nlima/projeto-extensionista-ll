@@ -12,6 +12,18 @@ enum UserType {
     AGENTE
 }
 
+enum AgentAccessLevel {
+    AGENTE
+    COORDENADOR
+    EQUIPE_MEDICA
+}
+
+enum VulnerabilityRisk {
+    BAIXO
+    MEDIO
+    ALTO
+}
+
 model User {
     id Int @id @default(autoincrement())
     name String @db.VarChar(150)
@@ -35,6 +47,7 @@ model Recipient {
     familyId Int @unique @map("family_id")
     family Family @relation(fields: [familyId], references: [id])
     vulnerabilityStatus String? @map("vulnerability_status") @db.VarChar(100)
+    vulnerabilityRisk VulnerabilityRisk? @map("vulnerability_risk") // NOVO — RN03/RN11
     individualIncome Decimal? @map("individual_income") @db.Decimal(10, 2)
     observations String?
 
@@ -49,6 +62,7 @@ model Agent {
     function String? @db.VarChar(100)
     entryDate DateTime? @map("entry_date") @db.Date
     areaExpertise String? @map("area_expertise") @db.VarChar(100)
+    accessLevel AgentAccessLevel @default(AGENTE) @map("access_level")
 
     coordinatedPastoral Pastoral[] @relation("Coordinator")
     performance Performance[]
@@ -130,8 +144,8 @@ model Service {
     id Int @id @default(autoincrement())
     activityId Int @map("activity_id")
     activity Activity @relation(fields: [activityId], references: [id])
-    recipientId Int @map("recipient_id")
-    recipient Recipient @relation(fields: [recipientId], references: [userId])
+    recipientId Int? @map("recipient_id")              // era obrigatório — RN04 (Pão e Sopa)
+    recipient Recipient? @relation(fields: [recipientId], references: [userId])
     serviceDate DateTime @map("service_date")
     observations String?
 
