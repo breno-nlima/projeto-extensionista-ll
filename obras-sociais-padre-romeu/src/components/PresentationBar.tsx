@@ -52,9 +52,17 @@ export default function PresentationBar({
           <span>Projeto Extensionista II</span>
         </div>
         <span className="text-slate-400 hidden sm:inline">•</span>
-        <span className="text-slate-300 font-medium hidden sm:inline">
-          Obras Sociais Pe. Romeu da Fonte
-        </span>
+        <div className="hidden sm:flex items-center gap-1.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-padre-romeu.png"
+            alt="Padre Romeu"
+            className="w-5 h-5 rounded-full object-contain bg-white/10"
+          />
+          <span className="text-slate-300 font-medium">
+            Obras Sociais Pe. Romeu da Fonte
+          </span>
+        </div>
       </div>
 
       {/* Navegador Rápido de Telas (Figma Dropdown & Pílulas) */}

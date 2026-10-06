@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { MessageSquare, X, Send, Bot, User, Sparkles } from "lucide-react";
 
 interface Message {
@@ -119,12 +120,20 @@ export default function ChatAssistant() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 right-4 z-50 p-3.5 bg-[#1b2a56] hover:bg-[#162347] text-white rounded-full shadow-xl active:scale-95 transition-all flex items-center gap-2 cursor-pointer border border-blue-400/30"
-        title="Assistente Virtual IA"
+        className="fixed bottom-4 right-4 z-50 p-2 sm:px-3 sm:py-2 bg-[#1b2a56] hover:bg-[#162347] text-white rounded-full shadow-xl active:scale-95 transition-all flex items-center gap-2 cursor-pointer border border-blue-400/30"
+        title="Assistente Virtual Pe. Romeu"
       >
-        <Bot className="w-5 h-5 text-blue-200" />
-        <span className="text-xs font-semibold pr-1 hidden sm:inline">Assistente IA</span>
-        <span className="relative flex h-2 w-2">
+        <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-blue-100/20 border border-blue-300/40">
+          <Image
+            src="/logo-padre-romeu.png"
+            alt="Assistente Pe. Romeu"
+            width={32}
+            height={32}
+            className="w-full h-full object-contain"
+          />
+        </div>
+        <span className="text-xs font-semibold pr-1 hidden sm:inline">Assistente Pe. Romeu</span>
+        <span className="relative flex h-2 w-2 mr-1">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
         </span>
@@ -135,9 +144,15 @@ export default function ChatAssistant() {
         <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[340px] max-w-[90vw] h-[480px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-fadeIn">
           {/* Cabeçalho */}
           <div className="bg-[#1b2a56] text-white p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-blue-100/20 flex items-center justify-center">
-                <Bot className="w-4 h-4 text-blue-200" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-white/10 border border-white/20">
+                <Image
+                  src="/logo-padre-romeu.png"
+                  alt="Pe. Romeu"
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div className="leading-tight">
                 <h3 className="text-xs font-bold flex items-center gap-1">
@@ -166,8 +181,14 @@ export default function ChatAssistant() {
                 }`}
               >
                 {msg.role === "assistant" && (
-                  <div className="w-6 h-6 rounded-full bg-[#1b2a56] text-white flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Bot className="w-3.5 h-3.5" />
+                  <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-blue-100 border border-blue-200 mt-0.5">
+                    <Image
+                      src="/logo-padre-romeu.png"
+                      alt="Pe. Romeu"
+                      width={24}
+                      height={24}
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                 )}
                 <div
