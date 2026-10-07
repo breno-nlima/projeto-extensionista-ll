@@ -9,15 +9,15 @@ interface MobileFrameProps {
 
 export default function MobileFrame({ children }: MobileFrameProps) {
   return (
-    <div className="relative mx-auto my-6 w-[375px] h-[780px] max-w-[94vw] max-h-[88vh] bg-black rounded-[48px] p-3 shadow-2xl ring-1 ring-slate-800/80 flex flex-col items-center">
+    <div className="relative mx-auto my-6 w-[390px] h-[844px] shrink-0 bg-black rounded-[54px] p-3.5 shadow-2xl ring-1 ring-slate-800/80 flex flex-col items-center">
       {/* Botões laterais do iPhone simulados */}
       <div className="absolute -left-[5px] top-28 w-[3px] h-9 bg-slate-700 rounded-l-md" />
-      <div className="absolute -left-[5px] top-42 w-[3px] h-12 bg-slate-700 rounded-l-md" />
-      <div className="absolute -left-[5px] top-58 w-[3px] h-12 bg-slate-700 rounded-l-md" />
-      <div className="absolute -right-[5px] top-36 w-[3px] h-16 bg-slate-700 rounded-r-md" />
+      <div className="absolute -left-[5px] top-44 w-[3px] h-12 bg-slate-700 rounded-l-md" />
+      <div className="absolute -left-[5px] top-60 w-[3px] h-12 bg-slate-700 rounded-l-md" />
+      <div className="absolute -right-[5px] top-40 w-[3px] h-16 bg-slate-700 rounded-r-md" />
 
       {/* Tela interna */}
-      <div className="relative w-full h-full bg-white rounded-[38px] overflow-hidden flex flex-col shadow-inner">
+      <div className="relative w-full h-full bg-white rounded-[42px] overflow-hidden flex flex-col shadow-inner">
         {/* Barra de Status do Celular (Dynamic Island & Ícones do Figma) */}
         <div className="w-full pt-3 px-6 pb-1 bg-white flex items-center justify-between text-xs font-semibold text-slate-800 select-none z-40">
           <span>9:41</span>

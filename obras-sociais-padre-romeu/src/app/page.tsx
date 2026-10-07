@@ -18,10 +18,11 @@ import AboutScreen from "../components/screens/AboutScreen";
 import ContactScreen from "../components/screens/ContactScreen";
 import DonationScreen from "../components/screens/DonationScreen";
 import ChatAssistant from "../components/ChatAssistant";
+import DesktopPortal from "../components/desktop/DesktopPortal";
 
 export default function AppMain() {
   const [currentScreen, setCurrentScreen] = useState<string>("login");
-  const [viewMode, setViewMode] = useState<"mobile" | "fullscreen" | "grid">("mobile");
+  const [viewMode, setViewMode] = useState<"mobile" | "fullscreen" | "grid">("fullscreen");
   const [recoveryEmail, setRecoveryEmail] = useState<string>("Romeu_fonte@gmail.com");
   const [history, setHistory] = useState<string[]>(["login"]);
 
@@ -85,7 +86,7 @@ export default function AppMain() {
       />
 
       {/* Área Central de Visualização */}
-      <main className="flex-1 flex flex-col items-center justify-center relative">
+      <main className="flex-1 flex flex-col items-center justify-start relative w-full">
         {viewMode === "grid" ? (
           <AllScreensGrid
             onSelectScreen={(scrId) => {
@@ -94,16 +95,12 @@ export default function AppMain() {
             }}
           />
         ) : viewMode === "mobile" ? (
-          <div className="w-full flex justify-center items-center py-4 px-2">
+          <div className="w-full flex justify-center items-center py-6 px-2">
             <MobileFrame>{renderActiveScreen()}</MobileFrame>
           </div>
         ) : (
-          /* Modo Fullscreen / Responsivo */
-          <div className="w-full min-h-[calc(100vh-50px)] bg-white flex flex-col justify-start">
-            <div className="w-full max-w-lg mx-auto min-h-screen flex flex-col border-x border-slate-100 shadow-sm">
-              {renderActiveScreen()}
-            </div>
-          </div>
+          /* Portal Desktop Oficial do Figma */
+          <DesktopPortal />
         )}
       </main>
 
