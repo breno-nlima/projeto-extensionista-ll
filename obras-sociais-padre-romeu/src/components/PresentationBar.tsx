@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { 
   Smartphone, 
+  Monitor,
   Maximize2, 
   Grid3X3, 
   ChevronRight, 
@@ -52,9 +53,17 @@ export default function PresentationBar({
           <span>Projeto Extensionista II</span>
         </div>
         <span className="text-slate-400 hidden sm:inline">•</span>
-        <span className="text-slate-300 font-medium hidden sm:inline">
-          Obras Sociais Pe. Romeu da Fonte
-        </span>
+        <div className="hidden sm:flex items-center gap-1.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-padre-romeu.png"
+            alt="Padre Romeu"
+            className="w-5 h-5 rounded-full object-contain bg-white/10"
+          />
+          <span className="text-slate-300 font-medium">
+            Obras Sociais Pe. Romeu da Fonte
+          </span>
+        </div>
       </div>
 
       {/* Navegador Rápido de Telas (Figma Dropdown & Pílulas) */}
@@ -114,36 +123,37 @@ export default function PresentationBar({
         <div className="flex items-center bg-slate-800/90 rounded-lg p-0.5 border border-slate-700">
           <button
             type="button"
-            onClick={() => onChangeViewMode("mobile")}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
-              viewMode === "mobile"
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-400 hover:text-white"
-            }`}
-            title="Simulador de Celular (Estilo Figma)"
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Celular</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => onChangeViewMode("fullscreen")}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition-all cursor-pointer text-xs ${
               viewMode === "fullscreen"
                 ? "bg-blue-600 text-white shadow-xs"
                 : "text-slate-400 hover:text-white"
             }`}
-            title="Tela Cheia / Responsivo"
+            title="Portal Web Desktop Oficial (Figma)"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Responsivo</span>
+            <Monitor className="w-3.5 h-3.5" />
+            <span>Portal Desktop</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeViewMode("mobile")}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition-all cursor-pointer text-xs ${
+              viewMode === "mobile"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-400 hover:text-white"
+            }`}
+            title="Simulador de Celular (Protótipo Mobile)"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Simulador Mobile</span>
+            <span className="sm:hidden">Mobile</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeViewMode("grid")}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition-all cursor-pointer text-xs ${
               viewMode === "grid"
                 ? "bg-blue-600 text-white shadow-xs"
                 : "text-slate-400 hover:text-white"
@@ -151,7 +161,7 @@ export default function PresentationBar({
             title="Ver Todas as 12 Telas do Figma Lado a Lado"
           >
             <Grid3X3 className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Todas as 12 Telas</span>
+            <span className="hidden md:inline">Grade (12 Telas)</span>
           </button>
         </div>
       </div>
