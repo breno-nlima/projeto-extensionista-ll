@@ -15,7 +15,20 @@ Monsenhor Romeu esteve à frente da Paróquia da Torre por mais de seis décadas
 
 Este projeto nasce para dar às Obras Sociais uma ferramenta digital que facilite o dia a dia da instituição, organize as informações de quem é atendido e fortaleça a conexão com a comunidade e com quem colabora com a causa.
 
-> ℹ️ Ajuste esta seção com a missão, os serviços e os dados oficiais da instituição assim que a diretoria validar o texto.
+Atualmente são 8 frentes de Assistência Social, de Educação de Crianças até os Idosos.
+
+### 🫂 Projetos
+
+- Projeto Meu Renascer (Crianças)
+- Pastoral do Pão e Sorriso (Assistência Alimentar)
+- Segurança Alimentar (Cestas Básicas)
+- Pastoral da Pessoa Idosa
+- Pastoral da Pessoa com Deficiência
+- Evangelização 2000 (Mulheres e mães solos)
+- COMIPA - Casa do Pão (Um dia na semana, Assistência Alimentar)
+- Ambulatório Santa Luzia (Saúde e Bem-Estar)
+
+A maioria desses projetos, sendo atendidos no Bairro da Torre e na Vila Santa Luzia.
 
 ## ✨ Funcionalidades
 
