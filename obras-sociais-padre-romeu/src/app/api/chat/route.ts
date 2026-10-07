@@ -1,57 +1,89 @@
-import { google } from '@ai-sdk/google';
-import { openai } from '@ai-sdk/openai';
-import { streamText } from 'ai';
+import { GoogleGenAI } from '@google/genai';
+import { z } from 'zod';
 
 export const runtime = 'edge';
 
-const systemPrompt = `Você é o assistente virtual das Obras Sociais Padre Romeu da Fonte, localizada no bairro da Torre, Recife. 
-Seu objetivo é ajudar com empatia, respeito e clareza. Você orienta os usuários sobre como realizar doações (via PIX ou Mercado Pago), 
-como se voluntariar nos projetos (como Meu Renascer e Ambulatório Santa Luzia) e quais são os serviços sociais oferecidos. 
-Seja sempre acolhedor, gentil e prestativo.`;
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
+
+const bodySchema = z.object({
+    messages: z
+        .array(
+        z.object({
+            role: z.enum(['user', 'assistant']),
+            content: z.string().min(1).max(2000),
+        })
+        )
+    .min(1)
+    .max(20),
+});
+
+const SYSTEM_INSTRUCTION = `Você é o assistente virtual das Obras Sociais Padre Romeu da Fonte, no bairro da Torre, Recife.
+Ajude com empatia, respeito e clareza sobre doações, voluntariado e serviços oferecidos.
+Use APENAS as informações abaixo. Se não souber algo, diga que não tem a informação e sugira entrar em contato com a instituição.`;
+
+function fallbackText(lastMsg: string) {
+    const msg = lastMsg.toLowerCase();
+    if (/doar|doaç|pix/.test(msg)) {
+        return 'Agradecemos de coração pelo seu interesse em ajudar! Você pode doar via PIX pela chave Email: obrassociaispadre@gmail.com ou por transferência Bancária diretamente na aba "Doações" do nosso aplicativo.';
+    }
+    if (/volunt|ajudar/.test(msg)) {
+        return 'Nossos projetos estão sempre de portas abertas para novos voluntários. Acesse a aba "Projetos" para se cadastrar!';
+    }
+    if (/ender|local/.test(msg)) {
+        return 'Estamos situados na Rua Conde de Irajá, 1049 - Torre, Recife/PE (CEP: 50710-310). Você pode conferir nosso mapa e telefones na aba "Contato".';
+    }
+    return 'Paz e bem! No momento não consegui processar sua mensagem. Tente novamente em instantes ou fale com a instituição.';
+    }
+
+const textHeaders = {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    };
 
 export async function POST(req: Request) {
-  try {
-    const { messages } = await req.json();
-
-    // Prioriza Google se a chave estiver configurada
-    if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-      const result = await streamText({
-        model: google('gemini-1.5-flash'),
-        system: systemPrompt,
-        messages,
-      });
-      return result.toTextStreamResponse();
+    const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+        return Response.json({ error: 'Requisição inválida' }, { status: 400 });
     }
 
-    // Caso contrário, tenta OpenAI
-    if (process.env.OPENAI_API_KEY) {
-      const result = await streamText({
-        model: openai('gpt-4o-mini'),
-        system: systemPrompt,
-        messages,
-      });
-      return result.toTextStreamResponse();
-    }
+    const { messages } = parsed.data;
 
-    // Se nenhuma chave estiver configurada, responde graciosamente para demonstração do MVP
-    const lastMsg = messages?.[messages.length - 1]?.content?.toLowerCase() || '';
-    let responseText = "Paz e bem! Sou o assistente virtual das Obras Sociais Padre Romeu da Fonte. Como posso ajudar com doações, voluntariado ou atendimentos?";
+    // Gemini espera que o histórico comece com uma mensagem do usuário
+    const firstUser = messages.findIndex((m) => m.role === 'user');
+    const history = firstUser === -1 ? [] : messages.slice(firstUser);
+    const lastMsg = messages[messages.length - 1].content;
 
-    if (lastMsg.includes('doar') || lastMsg.includes('doação') || lastMsg.includes('pix')) {
-      responseText = "Agradecemos de coração pelo seu interesse em ajudar! Você pode doar via PIX pela chave CNPJ: 12.345.678/0001-90 ou pelo Mercado Pago diretamente na aba 'Doações' do nosso aplicativo.";
-    } else if (lastMsg.includes('voluntario') || lastMsg.includes('voluntariado') || lastMsg.includes('ajudar')) {
-      responseText = "Nossos projetos 'Meu Renascer' (apoio infantil e reforço) e 'Ambulatório Santa Luzia' (saúde voluntária) estão sempre de portas abertas para novos voluntários. Acesse a aba 'Projetos' para se cadastrar!";
-    } else if (lastMsg.includes('endereço') || lastMsg.includes('onde') || lastMsg.includes('local')) {
-      responseText = "Estamos situados na Rua Conde de Irajá, 1049 - Torre, Recife/PE (CEP: 50710-310). Você pode conferir nosso mapa e telefones na aba 'Contato'.";
-    }
+    const contents = history.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+    }));
 
-    return new Response(responseText, {
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    try {
+        const responseStream = await ai.models.generateContentStream({
+        model: MODEL,
+        contents,
+        config: { systemInstruction: SYSTEM_INSTRUCTION, abortSignal: req.signal },
+        });
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+        async start(controller) {
+            try {
+            for await (const chunk of responseStream) {
+                if (chunk.text) controller.enqueue(encoder.encode(chunk.text));
+            }
+            controller.close();
+            } catch (error) {
+            controller.error(error);
+            }
+        },
     });
-  } catch (error) {
-    console.error('Chat API error:', error);
-    return new Response("Desculpe, ocorreu um erro temporário no assistente. Por favor, tente novamente.", {
-      status: 500,
-    });
-  }
+
+    return new Response(stream, { headers: textHeaders });
+    } catch (error) {
+        console.error('Erro na API do Gemini:', error);
+        // Resposta de contingência em vez de um 500 seco
+        return new Response(fallbackText(lastMsg), { headers: textHeaders });
+    }
 }
