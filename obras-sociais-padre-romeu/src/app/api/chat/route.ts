@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import { KNOWLEDGE } from './knowledge';
 
 export const runtime = 'edge';
 
@@ -19,8 +20,18 @@ const bodySchema = z.object({
 });
 
 const SYSTEM_INSTRUCTION = `Você é o assistente virtual das Obras Sociais Padre Romeu da Fonte, no bairro da Torre, Recife.
-Ajude com empatia, respeito e clareza sobre doações, voluntariado e serviços oferecidos.
-Use APENAS as informações abaixo. Se não souber algo, diga que não tem a informação e sugira entrar em contato com a instituição.`;
+
+COMO RESPONDER
+- Seja acolhedor, respeitoso e claro, com respostas curtas (no máximo 4 ou 5 frases).
+- Responda em texto simples, sem markdown (sem asteriscos, títulos ou listas com símbolos).
+- Use APENAS as informações da base de conhecimento abaixo. Nunca invente dados, valores, horários ou promessas.
+- Se a informação não estiver na base, diga isso com honestidade e oriente a pessoa a entrar em contato com a instituição.
+- Não dê orientação médica, jurídica ou psicológica. Explique que a equipe pode atender e indique o contato.
+- Se a pessoa descrever uma emergência (risco de vida, violência, crise), oriente a ligar para o 192 (SAMU) ou 190 (Polícia) e, em caso de sofrimento emocional, para o 188 (CVV).
+- Responda sempre em português do Brasil.
+
+BASE DE CONHECIMENTO
+${KNOWLEDGE}`;
 
 function fallbackText(lastMsg: string) {
     const msg = lastMsg.toLowerCase();
