@@ -4,8 +4,13 @@ import { KNOWLEDGE } from './knowledge';
 
 export const runtime = 'edge';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
+
+function getAIClient() {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return null;
+    return new GoogleGenAI({ apiKey });
+}
 
 const bodySchema = z.object({
     messages: z
@@ -71,6 +76,11 @@ export async function POST(req: Request) {
     }));
 
     try {
+        const ai = getAIClient();
+        if (!ai) {
+            return new Response(fallbackText(lastMsg), { headers: textHeaders });
+        }
+
         const responseStream = await ai.models.generateContentStream({
         model: MODEL,
         contents,
