@@ -2,58 +2,47 @@ import { z } from "zod";
 import { whatsAppNotificationService } from "@/services/whatsapp-notification.service";
 import { evolutionApiClient } from "@/services/evolution-api.client";
 import { whatsAppNotificationLogRepository } from "@/repositories/mongoose/whatsapp-notification-log.repository";
+import { NOTIFICATION_TYPES } from "@/lib/whatsapp-types";
+// TODO: ajuste este import para o mecanismo de autenticação do projeto
+import { getSession } from "@/lib/auth";
 
-// Schema de validação Zod para os diferentes tipos de requisições de alerta
+// Mongoose não funciona no Edge runtime, e o GET depende de dados em tempo real
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
+
+// O agentUserId NÃO vem mais do body: é obtido da sessão autenticada
 const donationSchema = z.object({
   action: z.literal("donation"),
   recipientId: z.number().int().positive(),
   donationType: z.enum(["CESTA_BASICA", "PAO_E_SOPA", "ROUPAS_E_ENXOVAL", "OUTROS"]),
-  pickupDate: z.string().min(3),
-  location: z.string().optional(),
-  instructions: z.string().optional(),
-  agentUserId: z.number().int().positive().optional(),
+  pickupDate: z.string().min(3).max(100),
+  location: z.string().max(200).optional(),
+  instructions: z.string().max(500).optional(),
 });
 
 const appointmentSchema = z.object({
   action: z.literal("appointment"),
   recipientId: z.number().int().positive(),
-  specialty: z.string().min(2),
-  dateTime: z.string().min(3),
-  doctorName: z.string().optional(),
-  location: z.string().optional(),
-  agentUserId: z.number().int().positive().optional(),
+  specialty: z.string().min(2).max(100),
+  dateTime: z.string().min(3).max(100),
+  doctorName: z.string().max(100).optional(),
+  location: z.string().max(200).optional(),
 });
 
 const customSchema = z.object({
   action: z.literal("custom"),
   recipientId: z.number().int().positive(),
   message: z.string().min(2).max(1000),
-  type: z
-    .enum([
-      "DOACAO_CESTA_BASICA",
-      "DOACAO_PAO_SOPA",
-      "DOACAO_ROUPAS_ITENS",
-      "AGENDAMENTO_AMBULATORIO",
-      "CURSO_CAPACITACAO",
-      "COMUNICADO_GERAL",
-    ])
-    .optional(),
-  agentUserId: z.number().int().positive().optional(),
+  type: notificationTypeSchema.optional(),
 });
 
 const broadcastSchema = z.object({
   action: z.literal("broadcast"),
   message: z.string().min(5).max(1000),
-  type: z.enum([
-    "DOACAO_CESTA_BASICA",
-    "DOACAO_PAO_SOPA",
-    "DOACAO_ROUPAS_ITENS",
-    "AGENDAMENTO_AMBULATORIO",
-    "CURSO_CAPACITACAO",
-    "COMUNICADO_GERAL",
-  ]),
+  type: notificationTypeSchema,
   filterVulnerabilityRisk: z.enum(["BAIXO", "MEDIO", "ALTO"]).optional(),
-  agentUserId: z.number().int().positive().optional(),
 });
 
 const requestSchema = z.discriminatedUnion("action", [
@@ -63,23 +52,46 @@ const requestSchema = z.discriminatedUnion("action", [
   broadcastSchema,
 ]);
 
+const querySchema = z.object({
+  recipientId: z.coerce.number().int().positive().optional(),
+});
+
+/**
+ * Retorna o id do agente autenticado, ou null se não houver sessão.
+ * TODO: adapte para o formato da sessão do projeto.
+ */
+async function getAgentUserId(req: Request): Promise<number | null> {
+  const session = await getSession(req);
+  return session?.userId ?? null;
+}
+
+const unauthorized = () =>
+  Response.json({ error: "Não autorizado" }, { status: 401 });
+
 /**
  * GET /api/whatsapp/notify
  * Retorna o status de conexão da Evolution API e os últimos logs de notificações
  */
 export async function GET(req: Request) {
   try {
+    const agentUserId = await getAgentUserId(req);
+    if (!agentUserId) return unauthorized();
+
     const { searchParams } = new URL(req.url);
-    const recipientId = searchParams.get("recipientId");
+    const query = querySchema.safeParse({
+      recipientId: searchParams.get("recipientId") ?? undefined,
+    });
+
+    if (!query.success) {
+      return Response.json({ error: "recipientId inválido" }, { status: 400 });
+    }
+
+    const { recipientId } = query.data;
 
     const status = await evolutionApiClient.checkInstanceStatus();
-
-    let logs = [];
-    if (recipientId) {
-      logs = await whatsAppNotificationLogRepository.findByRecipientId(Number(recipientId));
-    } else {
-      logs = await whatsAppNotificationLogRepository.findRecentLogs(20);
-    }
+    const logs = recipientId
+      ? await whatsAppNotificationLogRepository.findByRecipientId(recipientId)
+      : await whatsAppNotificationLogRepository.findRecentLogs(20);
 
     return Response.json({
       service: "Evolution API WhatsApp Service - Obras Sociais Padre Romeu",
@@ -87,8 +99,8 @@ export async function GET(req: Request) {
       recentLogs: logs,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Erro interno";
-    return Response.json({ error: message }, { status: 500 });
+    console.error("[GET /api/whatsapp/notify] Erro:", error);
+    return Response.json({ error: "Erro interno" }, { status: 500 });
   }
 }
 
@@ -98,6 +110,9 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
+    const agentUserId = await getAgentUserId(req);
+    if (!agentUserId) return unauthorized();
+
     const body = await req.json().catch(() => null);
     const parsed = requestSchema.safeParse(body);
 
@@ -121,7 +136,7 @@ export async function POST(req: Request) {
           pickupDate: data.pickupDate,
           location: data.location,
           instructions: data.instructions,
-          agentUserId: data.agentUserId,
+          agentUserId,
         });
         return Response.json(result, { status: result.success ? 200 : 422 });
       }
@@ -133,7 +148,7 @@ export async function POST(req: Request) {
           dateTime: data.dateTime,
           doctorName: data.doctorName,
           location: data.location,
-          agentUserId: data.agentUserId,
+          agentUserId,
         });
         return Response.json(result, { status: result.success ? 200 : 422 });
       }
@@ -143,7 +158,7 @@ export async function POST(req: Request) {
           recipientId: data.recipientId,
           message: data.message,
           type: data.type,
-          agentUserId: data.agentUserId,
+          agentUserId,
         });
         return Response.json(result, { status: result.success ? 200 : 422 });
       }
@@ -153,7 +168,7 @@ export async function POST(req: Request) {
           message: data.message,
           type: data.type,
           filterVulnerabilityRisk: data.filterVulnerabilityRisk,
-          agentUserId: data.agentUserId,
+          agentUserId,
         });
         return Response.json(result, { status: 200 });
       }
@@ -162,8 +177,8 @@ export async function POST(req: Request) {
         return Response.json({ error: "Ação não suportada" }, { status: 400 });
     }
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Erro ao processar envio";
+    // Detalhes só no log do servidor: não vazar mensagem interna ao cliente
     console.error("[POST /api/whatsapp/notify] Erro:", error);
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: "Erro ao processar envio" }, { status: 500 });
   }
 }

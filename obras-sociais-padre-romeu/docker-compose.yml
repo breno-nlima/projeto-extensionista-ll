@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres_obras_sociais
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "127.0.0.1:5433:5432" # 5433 no host para não conflitar com o Postgres do Windows
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: mongo_obras_sociais
+    restart: always
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7
+    container_name: redis_obras_sociais
+    restart: always
+    volumes:
+      - redis_data:/data
+
+  evolution-api:
+    # Depois que estiver funcionando, fixe a versão pelo digest:
+    # docker image inspect evoapicloud/evolution-api:latest --format '{{index .RepoDigests 0}}'
+    image: evoapicloud/evolution-api:latest
+    container_name: evolution_api_obras
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      # Servidor e autenticação
+      - SERVER_URL=http://localhost:8080
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
+
+      # Banco: schema "evolution" separado, para não colidir com as tabelas do Prisma do app (public)
+      - DATABASE_ENABLED=true
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?schema=evolution
+      - DATABASE_CONNECTION_CLIENT_NAME=evolution_obras
+      - DATABASE_SAVE_DATA_INSTANCE=true
+      - DATABASE_SAVE_DATA_NEW_MESSAGE=true
+      - DATABASE_SAVE_MESSAGE_UPDATE=true
+      - DATABASE_SAVE_DATA_CONTACTS=true
+      - DATABASE_SAVE_DATA_CHATS=true
+
+      # Cache
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://redis:6379/6
+      - CACHE_REDIS_PREFIX_KEY=evolution
+      - CACHE_LOCAL_ENABLED=false
+
+      # Sessão do WhatsApp
+      - CONFIG_SESSION_PHONE_CLIENT=Obras Sociais
+      - CONFIG_SESSION_PHONE_NAME=Chrome
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+  evolution_instances:
