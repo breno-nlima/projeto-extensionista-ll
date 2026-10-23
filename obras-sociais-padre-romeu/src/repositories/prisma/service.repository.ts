@@ -3,6 +3,7 @@ import type {
   IServiceRepository,
   CreateServiceInput,
   Service,
+  ServiceWithPastoral,
 } from "@/repositories/interfaces/service.repository.interface";
 
 const serviceSelect = {
@@ -28,6 +29,29 @@ function toService(raw: ServiceRaw): Service {
     recipientId: raw.recipientId,
     serviceDate: raw.serviceDate,
     notes: raw.observations,
+  };
+}
+
+// NOVO — select pra RN06
+const serviceWithPastoralSelect = {
+  serviceDate: true,
+  activity: {
+    select: {
+      pastoral: { select: { id: true, name: true } },
+    },
+  },
+} as const;
+
+type ServiceWithPastoralRaw = {
+  serviceDate: Date;
+  activity: { pastoral: { id: number; name: string } };
+};
+
+function toServiceWithPastoral(raw: ServiceWithPastoralRaw): ServiceWithPastoral {
+  return {
+    pastoralId: raw.activity.pastoral.id,
+    pastoralName: raw.activity.pastoral.name,
+    serviceDate: raw.serviceDate,
   };
 }
 
@@ -57,5 +81,26 @@ export class ServiceRepository implements IServiceRepository {
 
   async delete(id: number): Promise<void> {
     await prismaPostgres.service.delete({ where: { id } });
+  }
+
+  // NOVO — RN06
+  async findByRecipientWithPastoral(recipientId: number): Promise<ServiceWithPastoral[]> {
+    const raw = await prismaPostgres.service.findMany({
+      where: { recipientId },
+      select: serviceWithPastoralSelect,
+    });
+    return raw.map(toServiceWithPastoral);
+  }
+
+  // NOVO — RN08/RN09
+  async findByPastoralAndPeriod(pastoralId: number, start: Date, end: Date): Promise<Service[]> {
+    const raw = await prismaPostgres.service.findMany({
+      where: {
+        activity: { pastoralId },
+        serviceDate: { gte: start, lte: end },
+      },
+      select: serviceSelect,
+    });
+    return raw.map(toService);
   }
 }
