@@ -12,7 +12,7 @@ export function decideRecipientRegistration(
         return { action: "USE_EXISTING", existingUserId: existingUser.id };
     }
     return { action: "CREATE_NEW" };
-}
+    }
 
 // Apoia a RN01: um CPF mal digitado não deveria nem chegar a ser usado como
 // chave de busca. NÃO implementa a RN12 (documento não obrigatório) — isso
@@ -28,12 +28,22 @@ export function validateCpfFormat(cpf: string): CpfValidationResult {
 
 // Apoia a RN03: renda não pode ser negativa — evita que um erro de input
 // contamine os relatórios de risco de vulnerabilidade.
+//
+// `DecimalLike` existe pra aceitar o Decimal do Prisma sem importar nada de
+// `generated/` (que não vai pro Git). Qualquer objeto com `.toNumber()`
+// serve — não precisamos saber se é o Decimal do Prisma ou outra lib.
+type DecimalLike = { toNumber: () => number };
+
 export type IncomeValidationResult = { valid: true } | { valid: false; reason: string };
 
 export function validateIndividualIncome(
-    income: number | undefined
+    income: number | DecimalLike | undefined
 ): IncomeValidationResult {
-    if (income !== undefined && income < 0) {
+    if (income === undefined) return { valid: true };
+
+    const value = typeof income === "number" ? income : income.toNumber();
+
+    if (value < 0) {
         return { valid: false, reason: "Renda individual não pode ser negativa" };
     }
     return { valid: true };
