@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import type { DbClient } from "@/lib/db-client";
 import type {
   IRecipientRepository,
   CreateRecipientInput,
@@ -64,8 +65,9 @@ function toRecipientSummary(raw: RecipientSummaryRaw): RecipientSummary {
 }
 
 export class RecipientRepository implements IRecipientRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateRecipientInput): Promise<Recipient> {
-    const created = await prismaPostgres.user.create({
+    const created = await this.db.user.create({
       data: {
         name: data.name,
         cpf: data.cpf,
@@ -90,17 +92,17 @@ export class RecipientRepository implements IRecipientRepository {
   }
 
   async findById(userId: number): Promise<Recipient | null> {
-    const raw = await prismaPostgres.recipient.findUnique({ where: { userId }, select: recipientSelect });
+    const raw = await this.db.recipient.findUnique({ where: { userId }, select: recipientSelect });
     return raw ? toRecipient(raw) : null;
   }
 
   async findAll(): Promise<Recipient[]> {
-    const raw = await prismaPostgres.recipient.findMany({ select: recipientSelect });
+    const raw = await this.db.recipient.findMany({ select: recipientSelect });
     return raw.map(toRecipient);
   }
 
   async findSummaryById(userId: number): Promise<RecipientSummary | null> {
-    const raw = await prismaPostgres.recipient.findUnique({
+    const raw = await this.db.recipient.findUnique({
       where: { userId },
       select: recipientSummarySelect,
     });
@@ -108,36 +110,29 @@ export class RecipientRepository implements IRecipientRepository {
   }
 
   async findSummaryAll(): Promise<RecipientSummary[]> {
-    const raw = await prismaPostgres.recipient.findMany({ select: recipientSummarySelect });
+    const raw = await this.db.recipient.findMany({ select: recipientSummarySelect });
     return raw.map(toRecipientSummary);
   }
 
   async update(userId: number, data: UpdateRecipientInput): Promise<Recipient> {
-    await prismaPostgres.$transaction([
-      prismaPostgres.recipient.update({
-        where: { userId },
-        data: {
-          familyId: data.familyId,
-          vulnerabilityStatus: data.vulnerabilityStatus,
-          vulnerabilityRisk: data.vulnerabilityRisk,
-          individualIncome: data.individualIncome,
-          observations: data.notes,
-        },
-      }),
-      prismaPostgres.user.update({
-        where: { id: userId },
-        data: { name: data.name, phone: data.phone, email: data.email, address: data.address },
-      }),
-    ]);
-
-    const raw = await prismaPostgres.recipient.findUniqueOrThrow({
+    const raw = await this.db.recipient.update({
       where: { userId },
+      data: {
+        family: data.familyId !== undefined ? { connect: { id: data.familyId } } : undefined,
+        vulnerabilityStatus: data.vulnerabilityStatus,
+        vulnerabilityRisk: data.vulnerabilityRisk,
+        individualIncome: data.individualIncome,
+        observations: data.notes,
+        user: {
+          update: { name: data.name, phone: data.phone, email: data.email, address: data.address },
+        },
+      },
       select: recipientSelect,
     });
     return toRecipient(raw);
   }
 
   async delete(userId: number): Promise<void> {
-    await prismaPostgres.user.delete({ where: { id: userId } });
+    await this.db.user.delete({ where: { id: userId } });
   }
 }

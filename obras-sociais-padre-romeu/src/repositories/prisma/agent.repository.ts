@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IAgentRepository,
   CreateAgentInput,
@@ -37,8 +38,9 @@ function toAgent(raw: AgentRaw): Agent {
 }
 
 export class AgentRepository implements IAgentRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateAgentInput): Promise<Agent> {
-    const created = await prismaPostgres.user.create({
+    const created = await this.db.user.create({
       data: {
         name: data.name,
         cpf: data.cpf,
@@ -62,37 +64,33 @@ export class AgentRepository implements IAgentRepository {
   }
 
   async findById(userId: number): Promise<Agent | null> {
-    const raw = await prismaPostgres.agent.findUnique({ where: { userId }, select: agentSelect });
+    const raw = await this.db.agent.findUnique({ where: { userId }, select: agentSelect });
     return raw ? toAgent(raw) : null;
   }
 
   async findAll(): Promise<Agent[]> {
-    const raw = await prismaPostgres.agent.findMany({ select: agentSelect });
+    const raw = await this.db.agent.findMany({ select: agentSelect });
     return raw.map(toAgent);
   }
 
   async update(userId: number, data: UpdateAgentInput): Promise<Agent> {
-    await prismaPostgres.$transaction([
-      prismaPostgres.agent.update({
-        where: { userId },
-        data: {
-          function: data.role,
-          entryDate: data.joinDate,
-          areaExpertise: data.areaOfWork,
-          accessLevel: data.accessLevel,
+    const raw = await this.db.agent.update({
+      where: { userId },
+      data: {
+        function: data.role,
+        entryDate: data.joinDate,
+        areaExpertise: data.areaOfWork,
+        accessLevel: data.accessLevel,
+        user: {
+          update: { name: data.name, phone: data.phone, email: data.email, address: data.address },
         },
-      }),
-      prismaPostgres.user.update({
-        where: { id: userId },
-        data: { name: data.name, phone: data.phone, email: data.email, address: data.address },
-      }),
-    ]);
-
-    const raw = await prismaPostgres.agent.findUniqueOrThrow({ where: { userId }, select: agentSelect });
+      },
+      select: agentSelect,
+    });
     return toAgent(raw);
   }
 
   async delete(userId: number): Promise<void> {
-    await prismaPostgres.user.delete({ where: { id: userId } });
+    await this.db.user.delete({ where: { id: userId } });
   }
 }

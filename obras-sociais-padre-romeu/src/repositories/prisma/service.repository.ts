@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IServiceRepository,
   CreateServiceInput,
@@ -56,8 +57,9 @@ function toServiceWithPastoral(raw: ServiceWithPastoralRaw): ServiceWithPastoral
 }
 
 export class ServiceRepository implements IServiceRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateServiceInput): Promise<Service> {
-    const raw = await prismaPostgres.service.create({
+    const raw = await this.db.service.create({
       data: {
         activityId: data.activityId,
         recipientId: data.recipientId,
@@ -70,22 +72,22 @@ export class ServiceRepository implements IServiceRepository {
   }
 
   async findByRecipient(recipientId: number): Promise<Service[]> {
-    const raw = await prismaPostgres.service.findMany({ where: { recipientId }, select: serviceSelect });
+    const raw = await this.db.service.findMany({ where: { recipientId }, select: serviceSelect });
     return raw.map(toService);
   }
 
   async findByActivity(activityId: number): Promise<Service[]> {
-    const raw = await prismaPostgres.service.findMany({ where: { activityId }, select: serviceSelect });
+    const raw = await this.db.service.findMany({ where: { activityId }, select: serviceSelect });
     return raw.map(toService);
   }
 
   async delete(id: number): Promise<void> {
-    await prismaPostgres.service.delete({ where: { id } });
+    await this.db.service.delete({ where: { id } });
   }
 
   // NOVO — RN06
   async findByRecipientWithPastoral(recipientId: number): Promise<ServiceWithPastoral[]> {
-    const raw = await prismaPostgres.service.findMany({
+    const raw = await this.db.service.findMany({
       where: { recipientId },
       select: serviceWithPastoralSelect,
     });
@@ -94,7 +96,7 @@ export class ServiceRepository implements IServiceRepository {
 
   // NOVO — RN08/RN09
   async findByPastoralAndPeriod(pastoralId: number, start: Date, end: Date): Promise<Service[]> {
-    const raw = await prismaPostgres.service.findMany({
+    const raw = await this.db.service.findMany({
       where: {
         activity: { pastoralId },
         serviceDate: { gte: start, lte: end },

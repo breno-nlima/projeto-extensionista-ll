@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IDependentRepository,
   CreateDependentInput,
@@ -36,8 +37,9 @@ function toDependent(raw: DependentRaw): Dependent {
 }
 
 export class DependentRepository implements IDependentRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateDependentInput): Promise<Dependent> {
-    const raw = await prismaPostgres.dependent.create({
+    const raw = await this.db.dependent.create({
       data: {
         familyId: data.familyId,
         name: data.name,
@@ -51,17 +53,17 @@ export class DependentRepository implements IDependentRepository {
   }
 
   async findById(id: number): Promise<Dependent | null> {
-    const raw = await prismaPostgres.dependent.findUnique({ where: { id }, select: dependentSelect });
+    const raw = await this.db.dependent.findUnique({ where: { id }, select: dependentSelect });
     return raw ? toDependent(raw) : null;
   }
 
   async findByFamily(familyId: number): Promise<Dependent[]> {
-    const raw = await prismaPostgres.dependent.findMany({ where: { familyId }, select: dependentSelect });
+    const raw = await this.db.dependent.findMany({ where: { familyId }, select: dependentSelect });
     return raw.map(toDependent);
   }
 
   async update(id: number, data: UpdateDependentInput): Promise<Dependent> {
-    const raw = await prismaPostgres.dependent.update({
+    const raw = await this.db.dependent.update({
       where: { id },
       data: {
         name: data.name,
@@ -75,6 +77,6 @@ export class DependentRepository implements IDependentRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await prismaPostgres.dependent.delete({ where: { id } });
+    await this.db.dependent.delete({ where: { id } });
   }
 }

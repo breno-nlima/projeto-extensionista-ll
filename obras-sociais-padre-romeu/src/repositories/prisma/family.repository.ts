@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IFamilyRepository,
   CreateFamilyInput,
@@ -36,8 +37,9 @@ function toFamily(raw: FamilyRaw): Family {
 }
 
 export class FamilyRepository implements IFamilyRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateFamilyInput): Promise<Family> {
-    const raw = await prismaPostgres.family.create({
+    const raw = await this.db.family.create({
       data: {
         personChangeName: data.responsibleName,
         address: data.address,
@@ -50,17 +52,17 @@ export class FamilyRepository implements IFamilyRepository {
   }
 
   async findById(id: number): Promise<Family | null> {
-    const raw = await prismaPostgres.family.findUnique({ where: { id }, select: familySelect });
+    const raw = await this.db.family.findUnique({ where: { id }, select: familySelect });
     return raw ? toFamily(raw) : null;
   }
 
   async findAll(): Promise<Family[]> {
-    const raw = await prismaPostgres.family.findMany({ select: familySelect });
+    const raw = await this.db.family.findMany({ select: familySelect });
     return raw.map(toFamily);
   }
 
   async update(id: number, data: UpdateFamilyInput): Promise<Family> {
-    const raw = await prismaPostgres.family.update({
+    const raw = await this.db.family.update({
       where: { id },
       data: {
         personChangeName: data.responsibleName,
@@ -74,6 +76,6 @@ export class FamilyRepository implements IFamilyRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await prismaPostgres.family.delete({ where: { id } });
+    await this.db.family.delete({ where: { id } });
   }
 }

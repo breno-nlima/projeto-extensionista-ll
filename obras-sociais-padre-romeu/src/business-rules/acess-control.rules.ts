@@ -21,3 +21,7 @@ export function resolveRecipientVisibility(
         }
         return "SUMMARY";
 }
+
+export function canDeleteRecipient(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
