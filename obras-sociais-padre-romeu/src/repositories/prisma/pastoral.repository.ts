@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IPastoralRepository,
   CreatePastoralInput,
@@ -36,8 +37,9 @@ function toPastoral(raw: PastoralRaw): Pastoral {
 }
 
 export class PastoralRepository implements IPastoralRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreatePastoralInput): Promise<Pastoral> {
-    const raw = await prismaPostgres.pastoral.create({
+    const raw = await this.db.pastoral.create({
       data: {
         name: data.name,
         description: data.description,
@@ -50,17 +52,17 @@ export class PastoralRepository implements IPastoralRepository {
   }
 
   async findById(id: number): Promise<Pastoral | null> {
-    const raw = await prismaPostgres.pastoral.findUnique({ where: { id }, select: pastoralSelect });
+    const raw = await this.db.pastoral.findUnique({ where: { id }, select: pastoralSelect });
     return raw ? toPastoral(raw) : null;
   }
 
   async findAll(): Promise<Pastoral[]> {
-    const raw = await prismaPostgres.pastoral.findMany({ select: pastoralSelect });
+    const raw = await this.db.pastoral.findMany({ select: pastoralSelect });
     return raw.map(toPastoral);
   }
 
   async update(id: number, data: UpdatePastoralInput): Promise<Pastoral> {
-    const raw = await prismaPostgres.pastoral.update({
+    const raw = await this.db.pastoral.update({
       where: { id },
       data: {
         name: data.name,
@@ -74,6 +76,6 @@ export class PastoralRepository implements IPastoralRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await prismaPostgres.pastoral.delete({ where: { id } });
+    await this.db.pastoral.delete({ where: { id } });
   }
 }

@@ -1,4 +1,5 @@
 import { prismaPostgres } from "@/lib/prisma.postgres";
+import { DbClient } from "@/lib/db-client";
 import type {
   IActivityRepository,
   CreateActivityInput,
@@ -17,19 +18,20 @@ const activitySelect = {
 } as const;
 
 export class ActivityRepository implements IActivityRepository {
+  constructor(private readonly db: DbClient = prismaPostgres) {}
   async create(data: CreateActivityInput): Promise<Activity> {
-    return prismaPostgres.activity.create({ data, select: activitySelect });
+    return this.db.activity.create({ data, select: activitySelect });
   }
 
   async findById(id: number): Promise<Activity | null> {
-    return prismaPostgres.activity.findUnique({ where: { id }, select: activitySelect });
+    return this.db.activity.findUnique({ where: { id }, select: activitySelect });
   }
 
   async findByPastoral(pastoralId: number): Promise<Activity[]> {
-    return prismaPostgres.activity.findMany({ where: { pastoralId }, select: activitySelect });
+    return this.db.activity.findMany({ where: { pastoralId }, select: activitySelect });
   }
 
   async delete(id: number): Promise<void> {
-    await prismaPostgres.activity.delete({ where: { id } });
+    await this.db.activity.delete({ where: { id } });
   }
 }
