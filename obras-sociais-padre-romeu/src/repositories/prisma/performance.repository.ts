@@ -4,6 +4,7 @@ import type {
   IPerformanceRepository,
   CreatePerformanceInput,
   Performance,
+  PastoralMember,
 } from "@/repositories/interfaces/performance.repository.interface";
 
 const performanceSelect = {
@@ -33,6 +34,35 @@ function toPerformance(raw: PerformanceRaw): Performance {
     endDate: raw.endDate,
     status: raw.status,
   };
+}
+
+const memberSelect = {
+    agentId: true,
+    rolePastoral: true,
+    startDate: true,
+    endDate: true,
+    status: true,
+    agent: { select: { user: { select: { name: true } } } },
+} as const;
+
+type MemberRaw = {
+    agentId: number;
+    rolePastoral: string | null;
+    startDate: Date;
+    endDate: Date | null;
+    status: string | null;
+    agent: { user: { name: string } };
+};
+
+function toMember(raw: MemberRaw): PastoralMember {
+    return {
+        agentId: raw.agentId,
+        name: raw.agent.user.name,
+        roleInPastoral: raw.rolePastoral,
+        startDate: raw.startDate,
+        endDate: raw.endDate,
+        status: raw.status,
+    };
 }
 
 export class PerformanceRepository implements IPerformanceRepository {
@@ -67,6 +97,15 @@ export class PerformanceRepository implements IPerformanceRepository {
     const raw = await this.db.performance.findMany({ where: { agentId }, select: performanceSelect });
     return raw.map(toPerformance);
   }
+
+  async findMembersByPastoral(pastoralId: number): Promise<PastoralMember[]> {
+    const raw = await this.db.performance.findMany({
+        where: { pastoralId },
+        select: memberSelect,
+        orderBy: { startDate: "asc" },
+    });
+    return raw.map(toMember);
+}
 
   async finish(agentId: number, pastoralId: number): Promise<Performance> {
     const raw = await this.db.performance.update({
