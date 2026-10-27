@@ -59,7 +59,7 @@ export default function DesktopMemoriam() {
             <div className="bg-slate-800/80 p-4 rounded-3xl border border-slate-700/80 shadow-2xl">
               <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 shadow-md">
                 <Image
-                  src="/padre-romeu-portrait.jpg"
+                  src="/padre-romeu-portrait.png"
                   alt="Monsenhor Romeu Gusmão da Fonte"
                   fill
                   className="object-cover object-top"

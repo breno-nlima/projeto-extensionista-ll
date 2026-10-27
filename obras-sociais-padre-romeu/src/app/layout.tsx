@@ -13,8 +13,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Obras Sociais Pe. Romeu da Fonte | MVP Extensionista II",
-  description: "Sistema Integrado das Obras Sociais Padre Romeu da Fonte - Projeto Extensionista II",
+  title: "Obras Sociais Monsenhor Romeu da Fonte | Paróquia da Torre",
+  description:
+    "Portal Oficial das Obras Sociais Monsenhor Romeu da Fonte. Conheça nossos projetos sociais, atendimento à saúde, educação comunitária e canais de apoio e doação no Recife - PE.",
+  keywords: [
+    "Obras Sociais Padre Romeu",
+    "Monsenhor Romeu da Fonte",
+    "Paróquia da Torre Recife",
+    "Ambulatório Santa Luzia",
+    "Meu Renascer",
+    "Projetos Sociais Recife",
+  ],
 };
 
 export default function RootLayout({
