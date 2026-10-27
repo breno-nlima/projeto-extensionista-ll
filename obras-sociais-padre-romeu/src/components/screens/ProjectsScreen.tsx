@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Header from "../Header";
 import { Users, Heart, Stethoscope, Sparkles, X, CheckCircle } from "lucide-react";
 
@@ -14,8 +15,9 @@ interface ProjectItem {
   title: string;
   description: string;
   stats: string;
-  imageTheme: "education" | "health";
+  imageTheme: "education" | "health" | "social";
   details: string;
+  imageSrc?: string;
 }
 
 export default function ProjectsScreen({ onNavigate }: ProjectsScreenProps) {
@@ -25,11 +27,12 @@ export default function ProjectsScreen({ onNavigate }: ProjectsScreenProps) {
   const projects: ProjectItem[] = [
     {
       id: 1,
-      tag: "Infância & Juventude",
+      tag: "Infância & Educação",
       title: "Meu Renascer",
-      description: "Acolhimento social, reforço escolar, oficinas de música e apoio psicológico para 120 crianças e adolescentes da comunidade.",
+      description: "Acolhimento social, reforço escolar, oficinas de música e apoio psicológico para crianças e adolescentes da comunidade.",
       stats: "120 crianças atendidas diariamente",
       imageTheme: "education",
+      imageSrc: "/projetos/meu-renascer.png",
       details: "O projeto Meu Renascer desenvolve atividades no contraturno escolar, oferecendo alimentação balanceada, acompanhamento pedagógico, aulas de violão, flauta e oficinas socioemocionais. Mantido exclusivamente por voluntários dedicados.",
     },
     {
@@ -39,7 +42,68 @@ export default function ProjectsScreen({ onNavigate }: ProjectsScreenProps) {
       description: "Atendimento médico ambulatorial em diversas especialidades através de equipe voluntária qualificada para famílias em vulnerabilidade.",
       stats: "Mais de 400 consultas mensais • 10 especialidades",
       imageTheme: "health",
+      imageSrc: "/projetos/ambulatorio-santa-luzia.png",
       details: "Disponibilizamos consultas gratuitas em clínica geral, pediatria, cardiologia, ginecologia, odontologia e psicologia. Os medicamentos básicos são distribuídos gratuitamente conforme disponibilidade da farmácia comunitária.",
+    },
+    {
+      id: 3,
+      tag: "Segurança Alimentar",
+      title: "Segurança Alimentar",
+      description: "Distribuição mensal de cestas básicas para 350 famílias em situação de extrema vulnerabilidade nutricional.",
+      stats: "350 famílias atendidas todo mês",
+      imageTheme: "social",
+      imageSrc: "/projetos/seguranca-alimentar.png",
+      details: "Ação continuada que combate a fome na comunidade da Torre e adjacências, garantindo alimento de qualidade na mesa de centenas de lares cadastrados e acompanhados pela equipe social.",
+    },
+    {
+      id: 4,
+      tag: "Capacitação & Educação",
+      title: "Evangelização 2000",
+      description: "Apoio educacional, alfabetização de adultos e oficinas profissionalizantes como costura para geração de renda familiar.",
+      stats: "80 famílias capacitadas",
+      imageTheme: "education",
+      imageSrc: "/projetos/evangelizacao-2000.png",
+      details: "Iniciativa voltada à promoção da dignidade e autonomia por meio da educação, formação profissional, desenvolvimento comunitário e acolhimento pastoral.",
+    },
+    {
+      id: 5,
+      tag: "Acolhimento & Nutrição",
+      title: "Pastoral do Sorriso e do Pão",
+      description: "Preparação e distribuição semanal de sopa e pão nutritivos para 150 pessoas em situação de vulnerabilidade e rua.",
+      stats: "150 refeições por semana",
+      imageTheme: "social",
+      imageSrc: "/projetos/pastoral-sorriso-pao.png",
+      details: "Voluntários se reúnem semanalmente para preparar com amor alimentos quentes e pão fresco, acolhendo com carinho e escuta atenta irmãos em situação de extrema vulnerabilidade.",
+    },
+    {
+      id: 6,
+      tag: "Alimentação & Dignidade",
+      title: "COMIPA Casa do Pão",
+      description: "Distribuição semanal de 220 refeições completas às terças-feiras para famílias e pessoas em extrema vulnerabilidade.",
+      stats: "220 marmitas por semana",
+      imageTheme: "social",
+      imageSrc: "/projetos/comipa-casa-pao.png",
+      details: "Ação semanal que oferece refeições balanceadas e nutritivas preparadas com rigor e afeto, atendendo aos que mais sofrem com a insegurança alimentar.",
+    },
+    {
+      id: 7,
+      tag: "Inclusão & Acessibilidade",
+      title: "Pastoral da Pessoa com Deficiência",
+      description: "Acolhimento, inclusão e acompanhamento pastoral de pessoas com deficiência, promovendo acessibilidade, respeito e dignidade.",
+      stats: "30 assistidos • 15 voluntários",
+      imageTheme: "social",
+      imageSrc: "/projetos/pastoral-pessoa-deficiencia.png",
+      details: "Atividades de convivência, celebrações inclusivas, apoio às famílias e advocacy pelos direitos e acessibilidade de pessoas com deficiência na comunidade.",
+    },
+    {
+      id: 8,
+      tag: "Cuidado & Longevidade",
+      title: "Pastoral da Pessoa Idosa",
+      description: "Acompanhamento, acolhimento e valorização da pessoa idosa com visitas domiciliares, encontros fraternos e integração social.",
+      stats: "40 assistidos • 10 voluntários",
+      imageTheme: "social",
+      imageSrc: "/projetos/pastoral-pessoa-idosa.png",
+      details: "Visitas mensais de voluntários capacitados que levam escuta, afeto, monitoramento de saúde básica e carinho para os idosos em seus próprios lares.",
     },
   ];
 
@@ -66,26 +130,41 @@ export default function ProjectsScreen({ onNavigate }: ProjectsScreenProps) {
               key={proj.id}
               className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs hover:border-[#1a2d5a]/40 hover:shadow-sm transition-all"
             >
-              {/* Banner ilustrado de representação visual do projeto */}
+              {/* Banner visual do projeto */}
               <div
-                className={`h-32 w-full flex items-center justify-center relative ${
+                className={`h-36 w-full flex items-center justify-center relative overflow-hidden ${
                   proj.imageTheme === "education"
                     ? "bg-gradient-to-br from-blue-700 via-indigo-700 to-[#1b2a56]"
-                    : "bg-gradient-to-br from-emerald-600 via-teal-700 to-[#1b2a56]"
+                    : proj.imageTheme === "health"
+                    ? "bg-gradient-to-br from-emerald-600 via-teal-700 to-[#1b2a56]"
+                    : "bg-gradient-to-br from-amber-600 via-orange-700 to-[#1b2a56]"
                 } text-white`}
               >
-                <div className="flex flex-col items-center gap-1.5 z-10 px-4 text-center">
-                  {proj.imageTheme === "education" ? (
-                    <Users className="w-10 h-10 text-blue-200" />
-                  ) : (
-                    <Stethoscope className="w-10 h-10 text-emerald-200" />
-                  )}
-                  <span className="text-xs font-semibold tracking-wide uppercase text-white/90">
-                    {proj.title}
-                  </span>
-                </div>
-                <div className="absolute top-2.5 left-2.5">
-                  <span className="text-[10px] font-semibold bg-white/20 backdrop-blur-md px-2 py-0.5 rounded-full text-white">
+                {proj.imageSrc ? (
+                  <>
+                    <Image
+                      src={proj.imageSrc}
+                      alt={proj.title}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 640px) 100vw, 384px"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/30" />
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center gap-1.5 z-10 px-4 text-center">
+                    {proj.imageTheme === "education" ? (
+                      <Users className="w-10 h-10 text-blue-200" />
+                    ) : (
+                      <Stethoscope className="w-10 h-10 text-emerald-200" />
+                    )}
+                    <span className="text-xs font-semibold tracking-wide uppercase text-white/90">
+                      {proj.title}
+                    </span>
+                  </div>
+                )}
+                <div className="absolute top-2.5 left-2.5 z-10">
+                  <span className="text-[10px] font-semibold bg-slate-900/70 backdrop-blur-md px-2.5 py-0.5 rounded-full text-white border border-white/20">
                     {proj.tag}
                   </span>
                 </div>

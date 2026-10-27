@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import DesktopPlaceholderImage from "./DesktopPlaceholderImage";
 import { Sparkles } from "lucide-react";
 
@@ -10,6 +11,7 @@ interface ProjectItem {
   description: string;
   metrics: string;
   placeholderLabel: string;
+  imageSrc?: string;
 }
 
 export default function DesktopProjects() {
@@ -21,6 +23,7 @@ export default function DesktopProjects() {
         "Cursos de Alfabetização de Adultos, Cursos Artesanais e Profissionalizantes destinados às mulheres da comunidade.",
       metrics: "30 assistidos • 15 voluntários",
       placeholderLabel: "Foto: Projeto Meu Renascer",
+      imageSrc: "/projetos/meu-renascer.png",
     },
     {
       id: "ambulatorio",
@@ -29,6 +32,7 @@ export default function DesktopProjects() {
         "Ambulatório social com atendimentos médicos, odontológicos, psicológicos dentre outros, todos gratuitos.",
       metrics: "2.000+ atendimentos • 50 voluntários",
       placeholderLabel: "Foto: Ambulatório Santa Luzia",
+      imageSrc: "/projetos/ambulatorio-santa-luzia.png",
     },
     {
       id: "seguranca-alimentar",
@@ -37,6 +41,7 @@ export default function DesktopProjects() {
         "Distribuição mensal de cestas básicas para 350 famílias em situação de vulnerabilidade alimentar.",
       metrics: "350 famílias • 20 voluntários",
       placeholderLabel: "Foto: Distribuição de Alimentos",
+      imageSrc: "/projetos/seguranca-alimentar.png",
     },
     {
       id: "evangelizacao-2000",
@@ -45,6 +50,7 @@ export default function DesktopProjects() {
         "Apoio direto a famílias em vulnerabilidade social com fornecimento de alimentação e orientações, além de apoio educacional e promoção à saúde.",
       metrics: "80 famílias • 20 voluntários",
       placeholderLabel: "Foto: Evangelização 2000",
+      imageSrc: "/projetos/evangelizacao-2000.png",
     },
     {
       id: "sorriso-pao",
@@ -53,6 +59,7 @@ export default function DesktopProjects() {
         "Preparação e distribuição de sopa e pão para 150 assistidos semanalmente.",
       metrics: "150 assistidos • 38 voluntários",
       placeholderLabel: "Foto: Sopa e Pão Solidário",
+      imageSrc: "/projetos/pastoral-sorriso-pao.png",
     },
     {
       id: "comipa-casa-pao",
@@ -61,6 +68,7 @@ export default function DesktopProjects() {
         "Distribuição semanal de 220 refeições completas às terças-feiras para os que mais precisam.",
       metrics: "220 marmitas por semana • 12 voluntários",
       placeholderLabel: "Foto: Marmitas da Casa do Pão",
+      imageSrc: "/projetos/comipa-casa-pao.png",
     },
     {
       id: "pessoa-deficiencia",
@@ -69,6 +77,7 @@ export default function DesktopProjects() {
         "Acolhimento, inclusão e acompanhamento pastoral de pessoas com deficiência, promovendo acessibilidade e dignidade.",
       metrics: "30 assistidos • 15 voluntários",
       placeholderLabel: "Foto: Inclusão e Acessibilidade",
+      imageSrc: "/projetos/pastoral-pessoa-deficiencia.png",
     },
     {
       id: "pessoa-idosa",
@@ -77,6 +86,7 @@ export default function DesktopProjects() {
         "Acompanhamento, acolhimento e valorização da pessoa idosa, promovendo encontros, visitas e atividades de integração social.",
       metrics: "40 assistidos • 10 voluntários",
       placeholderLabel: "Foto: Encontros da Pessoa Idosa",
+      imageSrc: "/projetos/pastoral-pessoa-idosa.png",
     },
   ];
 
@@ -103,13 +113,25 @@ export default function DesktopProjects() {
               key={proj.id}
               className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg hover:border-blue-400 transition-all flex flex-col group"
             >
-              {/* Espaço para Imagem Manual conforme solicitado */}
+              {/* Imagem do Projeto */}
               <div className="p-3 bg-slate-50 border-b border-slate-100">
-                <DesktopPlaceholderImage
-                  label={proj.placeholderLabel}
-                  sublabel="Foto manual"
-                  aspect="aspect-[16/10]"
-                />
+                {proj.imageSrc ? (
+                  <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
+                    <Image
+                      src={proj.imageSrc}
+                      alt={proj.title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    />
+                  </div>
+                ) : (
+                  <DesktopPlaceholderImage
+                    label={proj.placeholderLabel}
+                    sublabel="Foto manual"
+                    aspect="aspect-[16/10]"
+                  />
+                )}
               </div>
 
               {/* Informações do Projeto */}

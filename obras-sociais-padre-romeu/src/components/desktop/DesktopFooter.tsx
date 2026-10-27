@@ -23,7 +23,7 @@ export default function DesktopFooter() {
         <div className="flex items-center gap-1.5 text-slate-400">
           <span>Desenvolvido com</span>
           <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-          <span>para o Projeto Extensionista II</span>
+          <span>em prol da nossa comunidade</span>
         </div>
 
         <div className="text-slate-500 text-[11px]">
