@@ -25,3 +25,11 @@ export function resolveRecipientVisibility(
 export function canDeleteRecipient(accessLevel: AgentAccessLevel): boolean {
     return accessLevel === "COORDENADOR";
 }
+
+export function canDeleteRecord(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
+
+export function canViewPastoralMembers(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}

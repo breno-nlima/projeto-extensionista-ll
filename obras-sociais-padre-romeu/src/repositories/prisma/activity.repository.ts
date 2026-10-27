@@ -3,6 +3,7 @@ import { DbClient } from "@/lib/db-client";
 import type {
   IActivityRepository,
   CreateActivityInput,
+  UpdateActivityInput,
   Activity,
 } from "@/repositories/interfaces/activity.repository.interface";
 
@@ -30,6 +31,10 @@ export class ActivityRepository implements IActivityRepository {
   async findByPastoral(pastoralId: number): Promise<Activity[]> {
     return this.db.activity.findMany({ where: { pastoralId }, select: activitySelect });
   }
+
+  async update(id: number, data: UpdateActivityInput): Promise<Activity> {
+    return this.db.activity.update({ where: { id }, data, select: activitySelect });
+}
 
   async delete(id: number): Promise<void> {
     await this.db.activity.delete({ where: { id } });
