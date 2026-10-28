@@ -37,3 +37,15 @@ export function canViewPastoralMembers(accessLevel: AgentAccessLevel): boolean {
 export function canViewFamilyIncome(accessLevel: AgentAccessLevel): boolean {
     return resolveRecipientVisibility(accessLevel) === "FULL";
 }
+
+export function canManagePastoralMembers(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
+
+export function canChangeAccessLevel(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
+
+export function canViewAgentDetails(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}

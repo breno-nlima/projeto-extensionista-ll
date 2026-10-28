@@ -105,7 +105,25 @@ export class PerformanceRepository implements IPerformanceRepository {
         orderBy: { startDate: "asc" },
     });
     return raw.map(toMember);
-}
+  }
+
+  async reactivate(
+    agentId: number,
+    pastoralId: number,
+    data: { startDate: Date; roleInPastoral?: string }
+  ): Promise<Performance> {
+      const raw = await this.db.performance.update({
+          where: { agentId_pastoralId: { agentId, pastoralId } },
+          data: {
+              status: null,
+              endDate: null,
+              startDate: data.startDate,
+              rolePastoral: data.roleInPastoral, // undefined = mantém a função antiga
+          },
+          select: performanceSelect,
+      });
+      return toPerformance(raw);
+  }
 
   async finish(agentId: number, pastoralId: number): Promise<Performance> {
     const raw = await this.db.performance.update({

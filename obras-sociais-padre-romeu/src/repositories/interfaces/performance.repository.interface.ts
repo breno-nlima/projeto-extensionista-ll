@@ -31,4 +31,10 @@ export interface IPerformanceRepository {
   finish(agentId: number, pastoralId: number): Promise<Performance>;
 
   findMembersByPastoral(pastoralId: number): Promise<PastoralMember[]>;
+
+  reactivate(
+    agentId: number,
+    pastoralId: number,
+    data: { startDate: Date; roleInPastoral?: string }
+  ): Promise<Performance>;
 }
