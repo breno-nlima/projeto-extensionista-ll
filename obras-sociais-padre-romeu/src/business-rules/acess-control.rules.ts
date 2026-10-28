@@ -49,3 +49,7 @@ export function canChangeAccessLevel(accessLevel: AgentAccessLevel): boolean {
 export function canViewAgentDetails(accessLevel: AgentAccessLevel): boolean {
     return accessLevel === "COORDENADOR";
 }
+
+export function canManageAgentAccounts(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
