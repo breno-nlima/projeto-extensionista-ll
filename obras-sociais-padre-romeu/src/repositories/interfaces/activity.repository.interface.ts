@@ -32,4 +32,6 @@ export interface IActivityRepository {
     findByPastoral(pastoralId: number): Promise<Activity[]>;
     update(id: number, data: UpdateActivityInput): Promise<Activity>; // NOVO
     delete(id: number): Promise<void>;
+
+    existsByResponsibleAgent(agentId: number): Promise<boolean>;
 }

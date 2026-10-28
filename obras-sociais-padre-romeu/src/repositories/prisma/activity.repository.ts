@@ -34,7 +34,11 @@ export class ActivityRepository implements IActivityRepository {
 
   async update(id: number, data: UpdateActivityInput): Promise<Activity> {
     return this.db.activity.update({ where: { id }, data, select: activitySelect });
-}
+  }
+
+  async existsByResponsibleAgent(agentId: number): Promise<boolean> {
+    return (await this.db.activity.count({ where: { responsibleAgentId: agentId } })) > 0;
+  }
 
   async delete(id: number): Promise<void> {
     await this.db.activity.delete({ where: { id } });
