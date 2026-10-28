@@ -24,6 +24,11 @@ enum VulnerabilityRisk {
     ALTO
 }
 
+enum PasswordTokenPurpose {
+    INVITE
+    RESET
+}
+
 model User {
     id Int @id @default(autoincrement())
     name String @db.VarChar(150)
@@ -63,10 +68,13 @@ model Agent {
     entryDate DateTime? @map("entry_date") @db.Date
     areaExpertise String? @map("area_expertise") @db.VarChar(100)
     accessLevel AgentAccessLevel @default(AGENTE) @map("access_level")
+    passwordHash String? @map("password_hash") @db.VarChar(255)
+    passwordChangedAt DateTime? @map("password_changed_at")
 
     coordinatedPastoral Pastoral[] @relation("Coordinator")
     performance Performance[]
     activities Activity[]
+    passwordTokens PasswordToken[]
 
     @@map("agent")
 }
@@ -152,3 +160,16 @@ model Service {
     @@map("service")
 }
 
+model PasswordToken {
+    id Int @id @default(autoincrement())
+    agentId Int @map("agent_id")
+    agent Agent @relation(fields: [agentId], references: [userId], onDelete: Cascade)
+    tokenHash String @unique @map("token_hash") @db.VarChar(64)
+    purpose PasswordTokenPurpose
+    expiresAt DateTime @map("expires_at")
+    usedAt DateTime? @map("used_at")
+    createdAt DateTime @default(now()) @map("created_at")
+
+    @@index([agentId])
+    @@map("password_token")
+}
