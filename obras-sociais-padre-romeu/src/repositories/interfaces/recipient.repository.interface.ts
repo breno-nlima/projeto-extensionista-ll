@@ -59,4 +59,6 @@ export interface IRecipientRepository {
   findSummaryAll(): Promise<RecipientSummary[]>;
   update(userId: number, data: UpdateRecipientInput): Promise<Recipient>;
   delete(userId: number): Promise<void>;
+
+  existsByFamily(familyId: number): Promise<boolean>;
 }
