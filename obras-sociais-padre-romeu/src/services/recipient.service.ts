@@ -134,6 +134,13 @@ export class RecipientService {
             return fail("Apenas coordenadores podem excluir beneficiários.");
         }
 
+        // Sem esta trava o banco apagaria o beneficiário e deixaria os atendimentos dele
+        // sem dono (recipientId nulo), o que muda os relatórios e some com o histórico.
+        const attendances = await this.serviceRepo.findByRecipient(userId);
+        if (attendances.length > 0) {
+            return fail("Não é possível excluir um beneficiário com atendimentos registrados.");
+        }
+
         const result = await this.uow.run<Result<{ userId: number }>>(async ({ recipientRepo }) => {
             if (!(await recipientRepo.findSummaryById(userId))) {
                 return fail("Beneficiário não encontrado.");

@@ -114,6 +114,10 @@ export class RecipientRepository implements IRecipientRepository {
     return raw.map(toRecipientSummary);
   }
 
+  async existsByFamily(familyId: number): Promise<boolean> {
+    return (await this.db.recipient.count({ where: { familyId } })) > 0;
+  }
+
   async update(userId: number, data: UpdateRecipientInput): Promise<Recipient> {
     const raw = await this.db.recipient.update({
       where: { userId },
@@ -133,6 +137,7 @@ export class RecipientRepository implements IRecipientRepository {
   }
 
   async delete(userId: number): Promise<void> {
-    await this.db.user.delete({ where: { id: userId } });
+      await this.db.recipient.delete({ where: { userId } });
+      await this.db.user.delete({ where: { id: userId } });
   }
 }

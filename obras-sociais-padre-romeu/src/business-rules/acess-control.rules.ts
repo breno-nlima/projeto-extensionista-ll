@@ -33,3 +33,7 @@ export function canDeleteRecord(accessLevel: AgentAccessLevel): boolean {
 export function canViewPastoralMembers(accessLevel: AgentAccessLevel): boolean {
     return accessLevel === "COORDENADOR";
 }
+
+export function canViewFamilyIncome(accessLevel: AgentAccessLevel): boolean {
+    return resolveRecipientVisibility(accessLevel) === "FULL";
+}

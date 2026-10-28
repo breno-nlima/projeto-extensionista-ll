@@ -91,6 +91,7 @@ export class AgentRepository implements IAgentRepository {
   }
 
   async delete(userId: number): Promise<void> {
+    await this.db.agent.delete({ where: { userId } });
     await this.db.user.delete({ where: { id: userId } });
   }
 }
