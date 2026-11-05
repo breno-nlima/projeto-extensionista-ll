@@ -1,0 +1,19 @@
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Servir arquivos _next/static diretamente com cache se existirem
+  RewriteCond %{DOCUMENT_ROOT}/obras-sociais-padre-romeu/.next/static/$1 -f
+  RewriteRule ^_next/static/(.*)$ /obras-sociais-padre-romeu/.next/static/$1 [L]
+
+  # Servir arquivos públicos (fotos, ícones) diretamente se existirem
+  RewriteCond %{DOCUMENT_ROOT}/obras-sociais-padre-romeu/public/$1 -f
+  RewriteRule ^(.*)$ /obras-sociais-padre-romeu/public/$1 [L]
+
+  # Encaminha todo o resto para index.php (que faz proxy para o Node ou serve o HTML do Next)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.*)$ /index.php [L]
+</IfModule>
