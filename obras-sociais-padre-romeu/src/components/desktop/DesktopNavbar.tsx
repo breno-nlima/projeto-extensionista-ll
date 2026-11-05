@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Logo from "../Logo";
-import { Heart, User, Users, Menu, X, ArrowRight } from "lucide-react";
+import { Heart, Users, Menu, X, ArrowRight } from "lucide-react";
 import { AuthView } from "./DesktopAuthModal";
 
 interface DesktopNavbarProps {
@@ -68,14 +68,6 @@ export default function DesktopNavbar({ onOpenAuth }: DesktopNavbarProps) {
           </button>
 
           <button
-            onClick={() => onOpenAuth("beneficiario")}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-300 hover:border-[#1a2d5a] hover:bg-slate-50 text-slate-700 hover:text-[#1a2d5a] text-xs font-semibold transition-all cursor-pointer"
-          >
-            <User className="w-3.5 h-3.5 text-blue-700" />
-            <span>Beneficiário</span>
-          </button>
-
-          <button
             onClick={() => onOpenAuth("cadastro-pastoral")}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1b2a56] hover:bg-[#162347] active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
@@ -127,17 +119,6 @@ export default function DesktopNavbar({ onOpenAuth }: DesktopNavbarProps) {
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
               Acesso Rápido
             </span>
-
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth("beneficiario");
-              }}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition-all cursor-pointer"
-            >
-              <User className="w-4 h-4 text-blue-700" />
-              <span>Área do Beneficiário</span>
-            </button>
 
             <button
               onClick={() => {

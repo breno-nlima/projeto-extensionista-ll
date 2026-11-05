@@ -20,7 +20,7 @@ export default function DesktopProjects() {
       id: "meu-renascer",
       title: "Meu Renascer",
       description:
-        "Cursos de Alfabetização de Adultos, Cursos Artesanais e Profissionalizantes destinados às mulheres da comunidade.",
+        "Auxílio educacional, estímulo ao letramento, desenvolvimento artístico e tecnológico para 120 crianças da comunidade.",
       metrics: "30 assistidos • 15 voluntários",
       placeholderLabel: "Foto: Projeto Meu Renascer",
       imageSrc: "/projetos/meu-renascer.png",
@@ -56,9 +56,9 @@ export default function DesktopProjects() {
       id: "sorriso-pao",
       title: "Pastoral do Sorriso e do Pão",
       description:
-        "Preparação e distribuição de sopa e pão para 150 assistidos semanalmente.",
+        "Preparação e distribuição de alimento e pão para 150 assistidos semanalmente.",
       metrics: "150 assistidos • 38 voluntários",
-      placeholderLabel: "Foto: Sopa e Pão Solidário",
+      placeholderLabel: "Foto: Alimento e Pão Solidário",
       imageSrc: "/projetos/pastoral-sorriso-pao.png",
     },
     {

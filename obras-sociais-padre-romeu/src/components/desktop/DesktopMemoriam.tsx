@@ -16,7 +16,7 @@ export default function DesktopMemoriam() {
       text: "Ordenado sacerdote pelo arcebispo Dom Antônio de Almeida Morais, na Capela do Seminário de Olinda.",
     },
     {
-      year: "1961",
+      year: "1958",
       text: "Assumiu a Paróquia Nossa Senhora do Rosário e Santa Luzia, no bairro da Torre, Recife.",
     },
     {
@@ -31,8 +31,7 @@ export default function DesktopMemoriam() {
 
   const legacyStats = [
     { value: "90.000+", label: "Batizados" },
-    { value: "67", label: "Anos como pároco" },
-    { value: "1", label: "Paróquia, toda a vida" },
+    { value: "65", label: "Anos como pároco" },
     { value: "72", label: "Anos de sacerdócio" },
   ];
 
@@ -69,7 +68,7 @@ export default function DesktopMemoriam() {
               <div className="mt-4 flex items-center justify-between text-xs px-2 text-slate-300">
                 <span className="flex items-center gap-1.5 text-amber-300 font-bold">
                   <Award className="w-4 h-4" />
-                  67 anos como pároco da Torre
+                  65 anos como pároco da Torre
                 </span>
                 <span className="text-[11px] text-slate-400">Recife - PE</span>
               </div>
@@ -91,7 +90,7 @@ export default function DesktopMemoriam() {
           <div className="lg:col-span-7 flex flex-col gap-6">
             <div className="bg-slate-800/40 rounded-3xl p-8 border border-slate-700/60 leading-relaxed text-slate-300 text-sm space-y-4">
               <p>
-                O padre mais antigo em atividade na Arquidiocese de Olinda e Recife, <strong className="text-white font-semibold">Monsenhor Romeu da Fonte</strong> dedicou sua vida inteira ao serviço de Deus e ao próximo. Durante 67 anos à frente da Paróquia Nossa Senhora do Rosário e Santa Luzia, no bairro da Torre, ele batizou mais de <strong className="text-amber-300 font-semibold">90 mil pessoas</strong>, celebrou milhares de casamentos e se tornou um verdadeiro símbolo de fé, acolhimento e solidariedade para gerações de recifenses.
+                O padre mais antigo em atividade na Arquidiocese de Olinda e Recife, <strong className="text-white font-semibold">Monsenhor Romeu da Fonte</strong> dedicou sua vida inteira ao serviço de Deus e ao próximo. Durante 65 anos à frente da Paróquia Nossa Senhora do Rosário e Santa Luzia, no bairro da Torre, ele batizou mais de <strong className="text-amber-300 font-semibold">90 mil pessoas</strong>, celebrou milhares de casamentos e se tornou um verdadeiro símbolo de fé, acolhimento e solidariedade para gerações de recifenses.
               </p>
               <p>
                 Sua vocação para a caridade o levou a criar projetos de assistência médica, distribuição de alimentos e apoio a famílias em situação de vulnerabilidade — obras que hoje formam o <strong className="text-white font-semibold">Instituto das Obras Sociais Padre Romeu da Fonte</strong>, perpetuando seu legado de amor ao próximo.
@@ -103,8 +102,8 @@ export default function DesktopMemoriam() {
               </div>
             </div>
 
-            {/* 4 Métricas de Legado */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* Métricas de Legado */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {legacyStats.map((stat, i) => (
                 <div
                   key={i}
