@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "postinstall": "npm --prefix obras-sociais-padre-romeu install",
     "dev": "npm --prefix obras-sociais-padre-romeu run dev",
-    "build": "npm --prefix obras-sociais-padre-romeu run build",
+    "build": "npm --prefix obras-sociais-padre-romeu install && npm --prefix obras-sociais-padre-romeu run build",
     "start": "npm --prefix obras-sociais-padre-romeu run start",
     "lint": "npm --prefix obras-sociais-padre-romeu run lint"
   }
