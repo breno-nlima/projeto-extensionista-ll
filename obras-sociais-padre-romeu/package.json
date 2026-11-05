@@ -5,7 +5,7 @@
   "scripts": {
     "postinstall": "prisma generate --schema=prisma/postgres/schema.prisma",
     "dev": "next dev",
-    "build": "prisma generate --schema=prisma/postgres/schema.prisma && next build",
+    "build": "prisma generate --schema=prisma/postgres/schema.prisma && next build --webpack",
     "start": "next start",
     "lint": "eslint"
   },
@@ -34,6 +34,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
+    "postcss": "^8.5.2",
     "prisma": "^7.9.1",
     "tailwindcss": "^4",
     "typescript": "^5"
