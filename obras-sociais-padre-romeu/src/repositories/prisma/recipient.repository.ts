@@ -136,6 +136,15 @@ export class RecipientRepository implements IRecipientRepository {
     return toRecipient(raw);
   }
 
+  async findRisksByIds(
+    userIds: number[]
+  ): Promise<{ userId: number; vulnerabilityRisk: VulnerabilityRisk | null }[]> {
+    return this.db.recipient.findMany({
+        where: { userId: { in: userIds } },
+        select: { userId: true, vulnerabilityRisk: true },
+    });
+  }
+
   async delete(userId: number): Promise<void> {
       await this.db.recipient.delete({ where: { userId } });
       await this.db.user.delete({ where: { id: userId } });

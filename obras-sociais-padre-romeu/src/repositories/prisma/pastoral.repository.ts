@@ -6,6 +6,7 @@ import type {
   UpdatePastoralInput,
   Pastoral,
 } from "@/repositories/interfaces/pastoral.repository.interface";
+import type { EnrollmentMode } from "@/business-rules/services-status.rules";
 
 const pastoralSelect = {
   id: true,
@@ -14,6 +15,10 @@ const pastoralSelect = {
   areaExpertise: true,
   coordinatorId: true,
   coordinator: { select: { user: { select: { name: true } } } },
+  enrollmentMode: true,
+  capacity: true,
+  absenceLimitMonths: true,
+  justificationPreventsLoss: true
 } as const;
 
 type PastoralRaw = {
@@ -23,6 +28,10 @@ type PastoralRaw = {
   areaExpertise: string | null;
   coordinatorId: number;
   coordinator: { user: { name: string } };
+  enrollmentMode: EnrollmentMode;
+  capacity: number | null;
+  absenceLimitMonths: number;
+  justificationPreventsLoss: boolean
 };
 
 function toPastoral(raw: PastoralRaw): Pastoral {
@@ -33,6 +42,10 @@ function toPastoral(raw: PastoralRaw): Pastoral {
     areaOfWork: raw.areaExpertise,
     coordinatorId: raw.coordinatorId,
     coordinator: raw.coordinator,
+    enrollmentMode: raw.enrollmentMode,
+    capacity: raw.capacity,
+    absenceLimitMonths: raw.absenceLimitMonths,
+    justificationPreventsLoss: raw.justificationPreventsLoss
   };
 }
 

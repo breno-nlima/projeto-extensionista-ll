@@ -4,11 +4,19 @@ import type {
     Service,
 } from "@/repositories/interfaces/service.repository.interface";
 import type { IActivityRepository } from "@/repositories/interfaces/activity.repository.interface";
+import type { IPastoralRepository } from "@/repositories/interfaces/pastoral.repository.interface";
 import type { IRecipientRepository } from "@/repositories/interfaces/recipient.repository.interface";
 import type { IAuditLogRepository } from "@/repositories/interfaces/audit-log.repository.interface";
 import type { CrossPastoralAlert } from "@/business-rules/services.rules";
+import {
+    decideServiceStatus,
+    checkCanRegularize,
+    checkCanConfirmDelivery,
+} from "@/business-rules/services-status.rules";
 import type { RecipientService } from "@/services/recipient.service";
 import { ok, fail, type Result, type Actor } from "@/services/result";
+
+export type RegisterServiceInput = Omit<CreateServiceInput, "status">;
 
 export type RegisterServiceResult = {
     service: Service;
@@ -19,6 +27,7 @@ export class TreatmentService {
     constructor(
         private readonly serviceRepo: IServiceRepository,
         private readonly activityRepo: IActivityRepository,
+        private readonly pastoralRepo: IPastoralRepository,
         private readonly recipientRepo: IRecipientRepository,
         private readonly recipientService: RecipientService,
         private readonly auditRepo: IAuditLogRepository // Mongo, fora de transação
@@ -37,31 +46,87 @@ export class TreatmentService {
         }
     }
 
-    // RN06 — registra o atendimento e devolve o alerta de atendimento cruzado.
-    // recipientId opcional: Pão e Sopa atendem sem cadastro (RN04).
-    async register(actor: Actor, data: CreateServiceInput): Promise<Result<RegisterServiceResult>> {
+    // RN06 + RN16 — registra o atendimento, define o estado e devolve o alerta de cruzamento.
+    // recipientId opcional: sem ele, vira ANONIMO (demanda livre) ou PENDENTE (exige cadastro).
+    async register(actor: Actor, data: RegisterServiceInput): Promise<Result<RegisterServiceResult>> {
         const activity = await this.activityRepo.findById(data.activityId);
-        if (!activity) return fail("Atividade não encontrada.");
+        if (!activity) return fail("NOT_FOUND", "Atividade não encontrada.");
+
+        const pastoral = await this.pastoralRepo.findById(activity.pastoralId);
+        if (!pastoral) return fail("NOT_FOUND", "Pastoral não encontrada.");
 
         let crossPastoralAlert: CrossPastoralAlert = { hasAlert: false };
 
         if (data.recipientId !== undefined) {
             const recipient = await this.recipientRepo.findSummaryById(data.recipientId);
-            if (!recipient) return fail("Beneficiário não encontrado.");
+            if (!recipient) return fail("NOT_FOUND", "Beneficiário não encontrado.");
 
             // Calculado ANTES de gravar: se a consulta falhar, nada foi registrado.
             const alert = await this.recipientService.checkCrossPastoralAttendance(
                 data.recipientId,
                 activity.pastoralId
             );
-            if (!alert.ok) return fail(alert.reason);
+            if (!alert.ok) return fail(alert.code, alert.reason);
             crossPastoralAlert = alert.data;
         }
 
-        const service = await this.serviceRepo.create(data);
+        const status = decideServiceStatus(pastoral.enrollmentMode, data.recipientId !== undefined);
+        const service = await this.serviceRepo.create({ ...data, status });
         await this.audit(actor, "REGISTRAR_ATENDIMENTO", service.id);
 
         return ok({ service, crossPastoralAlert });
+    }
+
+    // RN16 — vincula um beneficiário a um atendimento PENDENTE.
+    async regularize(
+        actor: Actor,
+        serviceId: number,
+        recipientId: number
+    ): Promise<Result<RegisterServiceResult>> {
+        const service = await this.serviceRepo.findById(serviceId);
+        if (!service) return fail("NOT_FOUND", "Atendimento não encontrado.");
+
+        const blocked = checkCanRegularize(service.status);
+        if (blocked) return fail("CONFLICT", blocked);
+
+        const recipient = await this.recipientRepo.findSummaryById(recipientId);
+        if (!recipient) return fail("NOT_FOUND", "Beneficiário não encontrado.");
+
+        const activity = await this.activityRepo.findById(service.activityId);
+        if (!activity) return fail("NOT_FOUND", "Atividade não encontrada.");
+
+        const alert = await this.recipientService.checkCrossPastoralAttendance(
+            recipientId,
+            activity.pastoralId
+        );
+        if (!alert.ok) return fail(alert.code, alert.reason);
+
+        const done = await this.serviceRepo.regularize(serviceId, recipientId);
+        if (!done) return fail("CONFLICT", "O atendimento foi alterado por outra pessoa. Atualize e tente de novo.");
+
+        const updated = await this.serviceRepo.findById(serviceId);
+        if (!updated) return fail("NOT_FOUND", "Atendimento não encontrado.");
+
+        await this.audit(actor, "REGULARIZAR_ATENDIMENTO", serviceId);
+        return ok({ service: updated, crossPastoralAlert: alert.data });
+    }
+
+    // RN17 — confirmação digital da entrega, uma única vez, registrando quem confirmou.
+    async confirmDelivery(actor: Actor, serviceId: number): Promise<Result<Service>> {
+        const service = await this.serviceRepo.findById(serviceId);
+        if (!service) return fail("NOT_FOUND", "Atendimento não encontrado.");
+
+        const blocked = checkCanConfirmDelivery(service);
+        if (blocked) return fail("CONFLICT", blocked);
+
+        const done = await this.serviceRepo.confirmDelivery(serviceId, actor.userId, new Date());
+        if (!done) return fail("CONFLICT", "A entrega já foi confirmada ou o atendimento mudou.");
+
+        const updated = await this.serviceRepo.findById(serviceId);
+        if (!updated) return fail("NOT_FOUND", "Atendimento não encontrado.");
+
+        await this.audit(actor, "CONFIRMAR_ENTREGA", serviceId);
+        return ok(updated);
     }
 
     async listByActivity(activityId: number): Promise<Result<Service[]>> {

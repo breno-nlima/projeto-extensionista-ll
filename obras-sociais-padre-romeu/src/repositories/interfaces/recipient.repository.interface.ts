@@ -61,4 +61,5 @@ export interface IRecipientRepository {
   delete(userId: number): Promise<void>;
 
   existsByFamily(familyId: number): Promise<boolean>;
+  findRisksByIds(userIds: number[]): Promise<{ userId: number; vulnerabilityRisk: VulnerabilityRisk | null }[]>;
 }
