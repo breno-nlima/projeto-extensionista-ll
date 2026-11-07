@@ -1,3 +1,5 @@
+import type { EnrollmentMode } from "@/business-rules/services-status.rules";
+
 export interface CreatePastoralInput {
   name: string;
   description?: string;
@@ -19,6 +21,10 @@ export interface Pastoral {
   areaOfWork: string | null;
   coordinatorId: number;
   coordinator: { user: { name: string } };
+  enrollmentMode: EnrollmentMode;
+  capacity: number | null;
+  absenceLimitMonths: number;
+  justificationPreventsLoss: boolean;
 }
 
 export interface IPastoralRepository {

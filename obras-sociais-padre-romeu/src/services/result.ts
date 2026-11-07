@@ -1,7 +1,21 @@
-export type Result<T> = { ok: true; data: T } | { ok: false; reason: string };
+export type FailureCode =
+    | "VALIDATION"
+    | "UNAUTHENTICATED"
+    | "FORBIDDEN"
+    | "NOT_FOUND"
+    | "CONFLICT"
+    | "EXTERNAL_FAILURE";
+
+export type Result<T> =
+    | { ok: true; data: T }
+    | { ok: false; code: FailureCode; reason: string };
 
 export const ok = <T>(data: T): Result<T> => ({ ok: true, data });
-export const fail = (reason: string): Result<never> => ({ ok: false, reason });
+export const fail = (code: FailureCode, reason: string): Result<never> => ({
+    ok: false,
+    code,
+    reason,
+});
 
 export type Actor = {
     userId: number;

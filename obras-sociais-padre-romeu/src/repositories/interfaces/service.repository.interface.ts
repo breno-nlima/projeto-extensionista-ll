@@ -1,8 +1,11 @@
+import type { ServiceStatus } from "@/business-rules/services-status.rules"
+
 export interface CreateServiceInput {
   activityId: number;
   recipientId?: number;
   serviceDate: Date;
   notes?: string;
+  status: ServiceStatus;
 }
 
 export interface ServiceWithPastoral {
@@ -17,6 +20,9 @@ export interface Service {
   recipientId: number | null;
   serviceDate: Date;
   notes: string | null;
+  status: ServiceStatus;
+  deliveryConfirmedAt: Date | null;
+  deliveryConfirmedById: number | null;
 }
 
 export interface IServiceRepository {
@@ -31,4 +37,12 @@ export interface IServiceRepository {
   // NOVO — RN08/RN09: atendimentos de UMA pastoral num período, numa query só
   // (em vez de buscar atividade por atividade e juntar na mão).
   findByPastoralAndPeriod(pastoralId: number, start: Date, end: Date): Promise<Service[]>;
+  findById(id: number): Promise<Service | null>;
+  regularize(id: number, recipientId: number): Promise<boolean>;
+  confirmDelivery(id: number, agentId: number, at: Date): Promise<boolean>;
+
+  findServiceDatesByPastoralSince(
+    pastoralId: number,
+    since: Date
+  ): Promise<{ recipientId: number; serviceDate: Date }[]>;
 }

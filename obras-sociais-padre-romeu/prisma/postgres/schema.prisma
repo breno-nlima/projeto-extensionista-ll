@@ -29,10 +29,36 @@ enum PasswordTokenPurpose {
     RESET
 }
 
+enum ServiceStatus {
+    CONFIRMADO
+    PENDENTE
+    ANONIMO
+}
+
+enum EnrollmentMode {
+    CONTINUOUS
+    ANNUAL
+    FREE_DEMAND
+    MONTHLY_QUOTA
+}
+
+enum EnrollmentStatus {
+    ATIVO
+    EM_ESPERA
+    SUSPENSO
+    ENCERRADO
+}
+
+enum EligibilityResult {
+    ELEGIVEL
+    INELEGIVEL
+    PENDENTE
+}
+
 model User {
     id Int @id @default(autoincrement())
     name String @db.VarChar(150)
-    cpf String @unique @db.VarChar(14)
+    cpf String? @unique @db.VarChar(14)
     birthDate DateTime? @map("date_birth") @db.Date
     phone String? @db.VarChar(20)
     email String? @db.VarChar(150)
@@ -55,7 +81,11 @@ model Recipient {
     vulnerabilityRisk VulnerabilityRisk? @map("vulnerability_risk") // NOVO — RN03/RN11
     individualIncome Decimal? @map("individual_income") @db.Decimal(10, 2)
     observations String?
+    photoKey String? @map("photo_key") @db.VarChar(255)
+    whatsappConsentAt DateTime? @map("whatsapp_consent_at")
 
+    eligibilityReviews EligibilityReview[]
+    enrollments RecipientEnrollment[]
     services Service[]
 
     @@map("recipient")
@@ -71,6 +101,9 @@ model Agent {
     passwordHash String? @map("password_hash") @db.VarChar(255)
     passwordChangedAt DateTime? @map("password_changed_at")
 
+    eligibilityReviews EligibilityReview[]
+    absenceJustifications AbsenceJustification[]
+    confirmedDeliveries Service[] @relation("DeliveryConfirmer")
     coordinatedPastoral Pastoral[] @relation("Coordinator")
     performance Performance[]
     activities Activity[]
@@ -111,7 +144,12 @@ model Pastoral {
     areaExpertise String? @map("area_expertise") @db.VarChar(100)
     coordinatorId Int @map("coordinator_id")
     coordinator Agent @relation("Coordinator", fields: [coordinatorId], references: [userId])
+    enrollmentMode EnrollmentMode @default(CONTINUOUS) @map("enrollment_mode")
+    absenceLimitMonths Int @default(3) @map("absence_limit_months")
+    justificationPreventsLoss Boolean @default(true) @map("justification_prevents_loss")
+    capacity Int?
 
+    enrollments RecipientEnrollment[]
     performances Performance[]
     activities Activity[]
 
@@ -142,6 +180,7 @@ model Activity {
     title String @db.VarChar(150)
     dateTime DateTime @map("date_time")
     location String? @db.VarChar(150)
+    dateConfirmedAt DateTime? @map("date_confirmed_at")
 
     services Service[]
 
@@ -156,6 +195,10 @@ model Service {
     recipient Recipient? @relation(fields: [recipientId], references: [userId])
     serviceDate DateTime @map("service_date")
     observations String?
+    status ServiceStatus @default(CONFIRMADO)
+    deliveryConfirmedAt DateTime? @map("delivery_confirmed_at")
+    deliveryConfirmedById Int? @map("delivery_confirmed_by_id")
+    deliveryConfirmedBy Agent? @relation("DeliveryConfirmer", fields: [deliveryConfirmedById], references: [userId], onDelete: SetNull)
 
     @@map("service")
 }
@@ -172,4 +215,52 @@ model PasswordToken {
 
     @@index([agentId])
     @@map("password_token")
+}
+
+model EligibilityReview {
+    id Int @id @default(autoincrement())
+    recipientId Int @map("recipient_id")
+    recipient Recipient @relation(fields: [recipientId], references: [userId], onDelete: Cascade)
+    reviewerId Int? @map("reviewer_id")
+    reviewer Agent? @relation(fields: [reviewerId], references: [userId], onDelete: SetNull)
+    reviewedAt DateTime @map("reviewed_at") @db.Date
+    homeVisit Boolean @default(false) @map("home_visit")
+    result EligibilityResult
+    observations String?
+
+    @@index([recipientId, reviewedAt])
+    @@map("eligibility_review")
+}
+
+model RecipientEnrollment {
+    id Int @id @default(autoincrement())
+    recipientId Int @map("recipient_id")
+    recipient Recipient @relation(fields: [recipientId], references: [userId], onDelete: Cascade)
+    pastoralId Int @map("pastoral_id")
+    pastoral Pastoral @relation(fields: [pastoralId], references: [id])
+    status EnrollmentStatus
+    queuePosition Int? @map("queue_position")
+    cycleYear Int @default(0) @map("cycle_year")
+    enrolledAt DateTime @default(now()) @map("enrolled_at")
+    statusChangedAt DateTime @default(now()) @map("status_changed_at")
+
+    absenceJustifications AbsenceJustification[]
+
+    @@unique([recipientId, pastoralId, cycleYear])
+    @@index([pastoralId, status, queuePosition])
+    @@map("recipient_enrollment")
+}
+
+model AbsenceJustification {
+    id Int @id @default(autoincrement())
+    enrollmentId Int @map("enrollment_id")
+    enrollment RecipientEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+    month DateTime @db.Date
+    reason String
+    registeredById Int? @map("registered_by_id")
+    registeredBy Agent? @relation(fields: [registeredById], references: [userId], onDelete: SetNull)
+    createdAt DateTime @default(now()) @map("created_at")
+
+    @@unique([enrollmentId, month])
+    @@map("absence_justification")
 }
