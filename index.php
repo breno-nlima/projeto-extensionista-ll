@@ -53,6 +53,32 @@ if (function_exists('curl_init')) {
 // 2. Fallback Estático do Next.js: se o Node.js não estiver rodando na porta local
 $baseDir = __DIR__ . '/obras-sociais-padre-romeu';
 
+// Rota para /_next/image (Next.js Image Optimization)
+$requestPath = parse_url($requestUri, PHP_URL_PATH);
+if ($requestPath === '/_next/image') {
+    parse_str(parse_url($requestUri, PHP_URL_QUERY) ?? '', $queryParams);
+    if (!empty($queryParams['url'])) {
+        $imageUrl = parse_url($queryParams['url'], PHP_URL_PATH);
+        $publicFile = $baseDir . '/public' . $imageUrl;
+        if (file_exists($publicFile) && !is_dir($publicFile)) {
+            $ext = strtolower(pathinfo($publicFile, PATHINFO_EXTENSION));
+            $mimes = [
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'svg' => 'image/svg+xml',
+                'ico' => 'image/x-icon',
+                'webp' => 'image/webp',
+                'gif' => 'image/gif',
+            ];
+            header('Content-Type: ' . ($mimes[$ext] ?? 'application/octet-stream'));
+            header('Cache-Control: public, max-age=31536000, immutable');
+            readfile($publicFile);
+            exit;
+        }
+    }
+}
+
 // Rota estática _next
 if (preg_match('#^/_next/static/(.*)$#', $requestUri, $matches)) {
     $filePath = $baseDir . '/.next/static/' . $matches[1];
@@ -104,3 +130,4 @@ if (file_exists($renderedHtml)) {
 }
 
 echo "Aplicação em inicialização. Por favor, recarregue em alguns instantes.";
+
