@@ -65,4 +65,5 @@ export interface IEnrollmentRepository {
         pastoralId: number,
         fromMonth: Date
     ): Promise<{ enrollmentId: number; month: Date }[]>;
+    countByPastoral(pastoralId: number): Promise<number>;
 }

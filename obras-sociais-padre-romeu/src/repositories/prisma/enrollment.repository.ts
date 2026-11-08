@@ -147,4 +147,8 @@ export class EnrollmentRepository implements IEnrollmentRepository {
         select: { enrollmentId: true, month: true },
         });
     }
+
+    async countByPastoral(pastoralId: number): Promise<number> {
+        return this.db.recipientEnrollment.count({ where: { pastoralId } });
+    }
 }

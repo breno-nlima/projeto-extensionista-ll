@@ -34,3 +34,13 @@ export function findPossibleDuplicates(
         sameDay(p.birthDate, birth),
     );
 }
+
+export function validateIdentification(
+    cpf: string | undefined,
+    birthDate: Date | null | undefined
+): string | null {
+    if (!cpf && !birthDate) {
+        return "Informe o CPF ou, se a pessoa não tiver, a data de nascimento.";
+    }
+    return null;
+}

@@ -8,6 +8,7 @@ import type {
   RecipientSummary,
   VulnerabilityRisk,
 } from "@/repositories/interfaces/recipient.repository.interface";
+import type { PersonIdentity } from "@/business-rules/duplicate.rules";
 
 const recipientSelect = {
   userId: true,
@@ -32,12 +33,12 @@ type RecipientRaw = {
   vulnerabilityRisk: VulnerabilityRisk | null;
   individualIncome: unknown; // é Decimal no Prisma
   observations: string | null;
-  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
+  user: { name: string; cpf: string | null; email: string | null; phone: string | null; address: string | null };
 };
 
 type RecipientSummaryRaw = {
   userId: number;
-  user: { name: string; cpf: string; address: string | null };
+  user: { name: string; cpf: string | null; address: string | null };
 };
 
 function toRecipient(raw: RecipientRaw): Recipient {
@@ -66,6 +67,7 @@ function toRecipientSummary(raw: RecipientSummaryRaw): RecipientSummary {
 
 export class RecipientRepository implements IRecipientRepository {
   constructor(private readonly db: DbClient = prismaPostgres) {}
+
   async create(data: CreateRecipientInput): Promise<Recipient> {
     const created = await this.db.user.create({
       data: {
@@ -136,17 +138,26 @@ export class RecipientRepository implements IRecipientRepository {
     return toRecipient(raw);
   }
 
+  // RN12
+  async findIdentitiesByBirthDate(birthDate: Date): Promise<PersonIdentity[]> {
+    const raw = await this.db.recipient.findMany({
+      where: { user: { birthDate } },
+      select: { userId: true, user: { select: { name: true, birthDate: true } } },
+    });
+    return raw.map((r) => ({ id: r.userId, name: r.user.name, birthDate: r.user.birthDate }));
+  }
+
   async findRisksByIds(
     userIds: number[]
   ): Promise<{ userId: number; vulnerabilityRisk: VulnerabilityRisk | null }[]> {
     return this.db.recipient.findMany({
-        where: { userId: { in: userIds } },
-        select: { userId: true, vulnerabilityRisk: true },
+      where: { userId: { in: userIds } },
+      select: { userId: true, vulnerabilityRisk: true },
     });
   }
 
   async delete(userId: number): Promise<void> {
-      await this.db.recipient.delete({ where: { userId } });
-      await this.db.user.delete({ where: { id: userId } });
+    await this.db.recipient.delete({ where: { userId } });
+    await this.db.user.delete({ where: { id: userId } });
   }
 }

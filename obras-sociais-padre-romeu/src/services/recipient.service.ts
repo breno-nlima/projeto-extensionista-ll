@@ -15,6 +15,11 @@ import {
     validateIndividualIncome,
 } from "@/business-rules/recipient.rules";
 import {
+    findPossibleDuplicates,
+    validateIdentification,
+    type PersonIdentity,
+} from "@/business-rules/duplicate.rules";
+import {
     detectCrossPastoralAttendance,
     type CrossPastoralAlert,
     type OtherPastoralAttendance,
@@ -24,6 +29,11 @@ import { ok, fail, type Result, type Actor } from "@/services/result";
 export type RecipientView =
     | { visibility: "FULL"; data: Recipient }
     | { visibility: "SUMMARY"; data: RecipientSummary };
+
+export type CreateRecipientOutcome =
+    | { status: "CREATED"; userId: number }
+    | { status: "EXISTING"; userId: number } // reaproveitado pelo CPF (RN01)
+    | { status: "POSSIBLE_DUPLICATE"; candidates: PersonIdentity[] }; // RN12: nada foi criado
 
 export class RecipientService {
     constructor(
@@ -48,35 +58,59 @@ export class RecipientService {
         }
     }
 
-    // RN01 — busca por CPF antes de criar; reaproveita o cadastro se já existir.
+    // RN01 + RN12 — CPF opcional; reaproveita pelo CPF; avisa duplicidade por nome + nascimento.
+    // O número de cadastro é o próprio userId devolvido.
     async create(
         actor: Actor,
-        data: CreateRecipientInput
-    ): Promise<Result<{ userId: number; created: boolean }>> {
-        const cpfCheck = validateCpfFormat(data.cpf);
-        if (!cpfCheck.valid) return fail(cpfCheck.reason);
+        data: CreateRecipientInput,
+        options: { confirmDuplicate?: boolean } = {}
+    ): Promise<Result<CreateRecipientOutcome>> {
+        const cpf = data.cpf?.trim() || undefined;
+
+        // Sem CPF, a data de nascimento é obrigatória (é ela que permite detectar duplicidade).
+        const identification = validateIdentification(cpf, data.birthDate);
+        if (identification) return fail("VALIDATION", identification);
+
+        if (cpf !== undefined) {
+            const cpfCheck = validateCpfFormat(cpf);
+            if (!cpfCheck.valid) return fail("VALIDATION", cpfCheck.reason);
+        }
 
         const incomeCheck = validateIndividualIncome(data.individualIncome);
-        if (!incomeCheck.valid) return fail(incomeCheck.reason);
+        if (!incomeCheck.valid) return fail("VALIDATION", incomeCheck.reason);
 
-        const result = await this.uow.run<Result<{ userId: number; created: boolean }>>(
+        const result = await this.uow.run<Result<CreateRecipientOutcome>>(
             async ({ userRepo, recipientRepo }) => {
-                const decision = decideRecipientRegistration(await userRepo.findByCpf(data.cpf));
+                if (cpf !== undefined) {
+                    const decision = decideRecipientRegistration(await userRepo.findByCpf(cpf));
 
-                if (decision.action === "USE_EXISTING") {
-                    const existing = await recipientRepo.findSummaryById(decision.existingUserId);
-                    if (!existing) {
-                        return fail("Este CPF já está cadastrado, mas não como beneficiário.");
+                    if (decision.action === "USE_EXISTING") {
+                        const existing = await recipientRepo.findSummaryById(decision.existingUserId);
+                        if (!existing) {
+                            return fail("CONFLICT", "Este CPF já está cadastrado, mas não como beneficiário.");
+                        }
+                        return ok({ status: "EXISTING", userId: existing.userId });
                     }
-                    return ok({ userId: existing.userId, created: false });
                 }
 
-                const created = await recipientRepo.create(data);
-                return ok({ userId: created.userId, created: true });
+                // RN12: só avisa se for criar um cadastro novo e o agente ainda não confirmou.
+                if (!options.confirmDuplicate && data.birthDate) {
+                    const day = new Date(data.birthDate.toISOString().slice(0, 10)); // só a data, em UTC
+                    const candidates = findPossibleDuplicates(
+                        { name: data.name, birthDate: day },
+                        await recipientRepo.findIdentitiesByBirthDate(day)
+                    );
+                    if (candidates.length > 0) {
+                        return ok({ status: "POSSIBLE_DUPLICATE", candidates });
+                    }
+                }
+
+                const created = await recipientRepo.create({ ...data, cpf });
+                return ok({ status: "CREATED", userId: created.userId });
             }
         );
 
-        if (result.ok && result.data.created) {
+        if (result.ok && result.data.status === "CREATED") {
             await this.audit(actor, "CRIAR_BENEFICIARIO", result.data.userId);
         }
         return result;
@@ -88,12 +122,12 @@ export class RecipientService {
 
         if (visibility === "FULL") {
             const recipient = await this.recipientRepo.findById(userId);
-            if (!recipient) return fail("Beneficiário não encontrado.");
+            if (!recipient) return fail("NOT_FOUND", "Beneficiário não encontrado.");
             return ok({ visibility: "FULL", data: recipient });
         }
 
         const summary = await this.recipientRepo.findSummaryById(userId);
-        if (!summary) return fail("Beneficiário não encontrado.");
+        if (!summary) return fail("NOT_FOUND", "Beneficiário não encontrado.");
         return ok({ visibility: "SUMMARY", data: summary });
     }
 
@@ -115,11 +149,11 @@ export class RecipientService {
         data: UpdateRecipientInput
     ): Promise<Result<{ userId: number }>> {
         const incomeCheck = validateIndividualIncome(data.individualIncome);
-        if (!incomeCheck.valid) return fail(incomeCheck.reason);
+        if (!incomeCheck.valid) return fail("VALIDATION", incomeCheck.reason);
 
         const result = await this.uow.run<Result<{ userId: number }>>(async ({ recipientRepo }) => {
             if (!(await recipientRepo.findSummaryById(userId))) {
-                return fail("Beneficiário não encontrado.");
+                return fail("NOT_FOUND", "Beneficiário não encontrado.");
             }
             await recipientRepo.update(userId, data);
             return ok({ userId });
@@ -131,19 +165,19 @@ export class RecipientService {
 
     async delete(actor: Actor, userId: number): Promise<Result<{ userId: number }>> {
         if (!canDeleteRecipient(actor.accessLevel)) {
-            return fail("Apenas coordenadores podem excluir beneficiários.");
+            return fail("FORBIDDEN", "Apenas coordenadores podem excluir beneficiários.");
         }
 
         // Sem esta trava o banco apagaria o beneficiário e deixaria os atendimentos dele
         // sem dono (recipientId nulo), o que muda os relatórios e some com o histórico.
         const attendances = await this.serviceRepo.findByRecipient(userId);
         if (attendances.length > 0) {
-            return fail("Não é possível excluir um beneficiário com atendimentos registrados.");
+            return fail("CONFLICT", "Não é possível excluir um beneficiário com atendimentos registrados.");
         }
 
         const result = await this.uow.run<Result<{ userId: number }>>(async ({ recipientRepo }) => {
             if (!(await recipientRepo.findSummaryById(userId))) {
-                return fail("Beneficiário não encontrado.");
+                return fail("NOT_FOUND", "Beneficiário não encontrado.");
             }
             await recipientRepo.delete(userId);
             return ok({ userId });

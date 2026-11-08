@@ -148,6 +148,7 @@ model Pastoral {
     absenceLimitMonths Int @default(3) @map("absence_limit_months")
     justificationPreventsLoss Boolean @default(true) @map("justification_prevents_loss")
     capacity Int?
+    serviceLimitPerActivity Int? @map("service_limit_per_activity")
 
     enrollments RecipientEnrollment[]
     performances Performance[]
