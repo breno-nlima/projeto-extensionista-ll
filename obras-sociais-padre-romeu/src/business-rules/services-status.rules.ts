@@ -26,3 +26,7 @@ export function checkCanConfirmDelivery(service: {
     if (service.deliveryConfirmedAt !== null) return "A entrega já foi confirmada.";
     return null;
 }
+
+export function isActivityLimitReached(limit: number | null, currentCount: number): boolean {
+    return limit !== null && currentCount >= limit;
+}

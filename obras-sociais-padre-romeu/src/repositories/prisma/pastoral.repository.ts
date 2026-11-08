@@ -18,7 +18,8 @@ const pastoralSelect = {
   enrollmentMode: true,
   capacity: true,
   absenceLimitMonths: true,
-  justificationPreventsLoss: true
+  justificationPreventsLoss: true,
+  serviceLimitPerActivity: true,
 } as const;
 
 type PastoralRaw = {
@@ -31,7 +32,8 @@ type PastoralRaw = {
   enrollmentMode: EnrollmentMode;
   capacity: number | null;
   absenceLimitMonths: number;
-  justificationPreventsLoss: boolean
+  justificationPreventsLoss: boolean;
+  serviceLimitPerActivity: number | null;
 };
 
 function toPastoral(raw: PastoralRaw): Pastoral {
@@ -45,7 +47,8 @@ function toPastoral(raw: PastoralRaw): Pastoral {
     enrollmentMode: raw.enrollmentMode,
     capacity: raw.capacity,
     absenceLimitMonths: raw.absenceLimitMonths,
-    justificationPreventsLoss: raw.justificationPreventsLoss
+    justificationPreventsLoss: raw.justificationPreventsLoss,
+    serviceLimitPerActivity: raw.serviceLimitPerActivity,
   };
 }
 
@@ -58,6 +61,11 @@ export class PastoralRepository implements IPastoralRepository {
         description: data.description,
         areaExpertise: data.areaOfWork,
         coordinatorId: data.coordinatorId,
+        enrollmentMode: data.enrollmentMode,
+        capacity: data.capacity,
+        absenceLimitMonths: data.absenceLimitMonths,
+        justificationPreventsLoss: data.justificationPreventsLoss,
+        serviceLimitPerActivity: data.serviceLimitPerActivity,
       },
       select: pastoralSelect,
     });
@@ -82,6 +90,11 @@ export class PastoralRepository implements IPastoralRepository {
         description: data.description,
         areaExpertise: data.areaOfWork,
         coordinatorId: data.coordinatorId,
+        enrollmentMode: data.enrollmentMode,
+        capacity: data.capacity,
+        absenceLimitMonths: data.absenceLimitMonths,
+        justificationPreventsLoss: data.justificationPreventsLoss,
+        serviceLimitPerActivity: data.serviceLimitPerActivity,
       },
       select: pastoralSelect,
     });

@@ -12,6 +12,7 @@ import {
     decideServiceStatus,
     checkCanRegularize,
     checkCanConfirmDelivery,
+    isActivityLimitReached,
 } from "@/business-rules/services-status.rules";
 import type { RecipientService } from "@/services/recipient.service";
 import { ok, fail, type Result, type Actor } from "@/services/result";
@@ -54,6 +55,14 @@ export class TreatmentService {
 
         const pastoral = await this.pastoralRepo.findById(activity.pastoralId);
         if (!pastoral) return fail("NOT_FOUND", "Pastoral não encontrada.");
+
+        // Pastoral com limite por atividade (ex.: Pão e Sopa): recusa ao atingir.
+        if (pastoral.serviceLimitPerActivity !== null) {
+            const already = (await this.serviceRepo.findByActivity(activity.id)).length;
+            if (isActivityLimitReached(pastoral.serviceLimitPerActivity, already)) {
+                return fail("CONFLICT", "O limite de atendimentos desta atividade já foi atingido.");
+            }
+        }
 
         let crossPastoralAlert: CrossPastoralAlert = { hasAlert: false };
 

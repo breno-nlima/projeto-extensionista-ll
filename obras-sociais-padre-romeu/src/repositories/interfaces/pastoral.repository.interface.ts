@@ -5,6 +5,11 @@ export interface CreatePastoralInput {
   description?: string;
   areaOfWork?: string;
   coordinatorId: number;
+  enrollmentMode?: EnrollmentMode;
+  capacity?: number | null;
+  absenceLimitMonths?: number;
+  justificationPreventsLoss?: boolean;
+  serviceLimitPerActivity?: number | null;
 }
 
 export interface UpdatePastoralInput {
@@ -12,6 +17,11 @@ export interface UpdatePastoralInput {
   description?: string;
   areaOfWork?: string;
   coordinatorId?: number;
+  enrollmentMode?: EnrollmentMode;
+  capacity?: number | null; // null remove o limite
+  absenceLimitMonths?: number;
+  justificationPreventsLoss?: boolean;
+  serviceLimitPerActivity?: number | null; // null remove o limite
 }
 
 export interface Pastoral {
@@ -25,6 +35,7 @@ export interface Pastoral {
   capacity: number | null;
   absenceLimitMonths: number;
   justificationPreventsLoss: boolean;
+  serviceLimitPerActivity: number | null;
 }
 
 export interface IPastoralRepository {
