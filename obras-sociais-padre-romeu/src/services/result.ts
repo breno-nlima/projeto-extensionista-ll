@@ -11,11 +11,15 @@ export type Result<T> =
     | { ok: false; code: FailureCode; reason: string };
 
 export const ok = <T>(data: T): Result<T> => ({ ok: true, data });
-export const fail = (code: FailureCode, reason: string): Result<never> => ({
-    ok: false,
-    code,
-    reason,
-});
+export const fail = (
+    codeOrReason: FailureCode | string,
+    reason?: string
+): Result<never> => {
+    if (reason !== undefined) {
+        return { ok: false, code: codeOrReason as FailureCode, reason };
+    }
+    return { ok: false, code: "VALIDATION", reason: codeOrReason };
+};
 
 export type Actor = {
     userId: number;

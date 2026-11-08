@@ -32,12 +32,12 @@ type RecipientRaw = {
   vulnerabilityRisk: VulnerabilityRisk | null;
   individualIncome: unknown; // é Decimal no Prisma
   observations: string | null;
-  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
+  user: { name: string; cpf: string | null; email: string | null; phone: string | null; address: string | null };
 };
 
 type RecipientSummaryRaw = {
   userId: number;
-  user: { name: string; cpf: string; address: string | null };
+  user: { name: string; cpf: string | null; address: string | null };
 };
 
 function toRecipient(raw: RecipientRaw): Recipient {

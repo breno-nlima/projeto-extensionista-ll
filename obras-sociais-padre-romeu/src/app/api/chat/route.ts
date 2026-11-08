@@ -40,17 +40,29 @@ ${KNOWLEDGE}`;
 
 function fallbackText(lastMsg: string) {
     const msg = lastMsg.toLowerCase();
-    if (/doar|doaç|pix/.test(msg)) {
-        return 'Agradecemos de coração pelo seu interesse em ajudar! Você pode doar via PIX pela chave Email: obrassociaispadre@gmail.com ou por transferência Bancária diretamente na aba "Doações" do nosso aplicativo.';
+    if (/(volunt|ajudar|participar|trabalhar|apoio|colaborar)/i.test(msg)) {
+        return "Paz e bem! Nossos projetos sociais estão sempre de portas abertas para novos voluntários nas áreas de saúde, educação, alimentação e acolhimento comunitário. Para se voluntariar, você pode falar diretamente com nossa coordenação pelo WhatsApp (81) 98945-7785 ou visitar nossa sede na Rua Conde de Irajá, 1052 - Torre.";
     }
-    if (/volunt|ajudar/.test(msg)) {
-        return 'Nossos projetos estão sempre de portas abertas para novos voluntários. Acesse a aba "Projetos" para se cadastrar!';
+    if (/(doar|doa[çc]|pix|dinheiro|contribui|transfer|banco|conta|ajuda financeira)/i.test(msg)) {
+        return "Agradecemos imensamente pelo seu gesto de amor e solidariedade! Você pode contribuir via PIX pela chave E-mail: obrassociaispadreromeu@gmail.com ou por transferência bancária: SICOOB (Banco 756) • Agência 4293 • Conta Corrente 206.715-3. Também recebemos doações de alimentos e roupas diretamente em nossa sede.";
     }
-    if (/ender|local/.test(msg)) {
-        return 'Estamos situados na Rua Conde de Irajá, 1049 - Torre, Recife/PE (CEP: 50710-310). Você pode conferir nosso mapa e telefones na aba "Contato".';
+    if (/(onde|endere[çc]o|local|fica|como chegar|bairro|rua|cep)/i.test(msg)) {
+        return "Nossa sede principal fica na Rua Conde de Irajá, 1052 – Torre, Recife – PE (CEP: 50710-310). Já o Ambulatório Santa Luzia está localizado na Rua José de Holanda, 1025 – Torre, e o Espaço de Cursos na Rua Aiapuá, 14 – Torre (Vila Santa Luzia).";
     }
-    return 'Paz e bem! No momento não consegui processar sua mensagem. Tente novamente em instantes ou fale com a instituição.';
+    if (/(ambul|m[ée]dic|sa[úu]de|dent|odonto|psic|consult|exame|doutor|rem[ée]dio)/i.test(msg)) {
+        return "O Ambulatório Santa Luzia oferece atendimento médico, odontológico e psicológico totalmente gratuito, contando com cerca de 50 profissionais voluntários. O funcionamento é de segunda a sexta-feira, das 8h às 17h, na Rua José de Holanda, 1025 – Torre. Informações e agendamentos pelo telefone: (81) 3225-9194.";
     }
+    if (/(projeto|servi[çc]o|atividad|meu renascer|casa do p[ãa]o|comipa|crian[çc]|curso|alfabetiza)/i.test(msg)) {
+        return "Mantemos nove projetos sociais ativos: Meu Renascer (apoio escolar para crianças), Ambulatório Santa Luzia (saúde gratuita), Pastoral do Sorriso e do Pão (refeições semanais), Ação Social (350 cestas básicas mensais), Evangelização 2000 (cursos profissionalizantes), COMIPA Casa do Pão e as Pastorais da Pessoa Idosa e da Pessoa com Deficiência.";
+    }
+    if (/(contato|telefone|whatsapp|zap|fone|email|e-mail|falar|secretaria)/i.test(msg)) {
+        return "Você pode entrar em contato conosco pelo WhatsApp (81) 98945-7785, pelo telefone fixo (81) 3225-9194 ou pelo e-mail obrassociaispadreromeu@gmail.com. Será uma alegria atender você!";
+    }
+    if (/(padre|monsenhor|romeu|hist[óo]ria|biografia|quem foi)/i.test(msg)) {
+        return "Monsenhor Romeu Gusmão da Fonte dedicou 65 anos de sua vida ao sacerdócio e ao cuidado com a comunidade na Paróquia da Torre, batizando mais de 90 mil pessoas e criando obras de caridade eternas. Hoje, o Instituto das Obras Sociais Padre Romeu da Fonte dá continuidade a esse legado de fé, amor e solidariedade.";
+    }
+    return "Paz e bem! Sou o assistente virtual das Obras Sociais Padre Romeu da Fonte. Posso tirar dúvidas sobre como doar (PIX), como ser voluntário, sobre os atendimentos no Ambulatório Santa Luzia, nossos projetos sociais ou localização. Como posso te orientar hoje?";
+}
 
 const textHeaders = {
     'Content-Type': 'text/plain; charset=utf-8',

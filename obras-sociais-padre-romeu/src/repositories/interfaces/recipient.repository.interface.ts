@@ -35,7 +35,7 @@ export interface Recipient {
   notes: string | null;
   user: {
     name: string;
-    cpf: string;
+    cpf: string | null;
     email: string | null;
     phone: string | null;
     address: string | null;
@@ -47,7 +47,7 @@ export interface Recipient {
 export interface RecipientSummary {
   userId: number;
   name: string;
-  cpf: string;
+  cpf: string | null;
   address: string | null;
 }
 

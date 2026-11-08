@@ -14,8 +14,31 @@ interface Message {
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
 
-const FALLBACK_MESSAGE =
-  "Agradecemos seu contato! Você pode obter mais informações também pela nossa secretaria no telefone (81) 3226-9194.";
+function getFallbackResponse(query: string): string {
+  const msg = query.toLowerCase();
+  if (/(volunt|ajudar|participar|trabalhar|apoio|colaborar)/i.test(msg)) {
+    return "Paz e bem! Nossos projetos sociais estão sempre de portas abertas para novos voluntários nas áreas de saúde, educação, alimentação e acolhimento comunitário. Para se voluntariar, você pode falar diretamente com nossa coordenação pelo WhatsApp (81) 98945-7785 ou visitar nossa sede na Rua Conde de Irajá, 1052 - Torre.";
+  }
+  if (/(doar|doa[çc]|pix|dinheiro|contribui|transfer|banco|conta|ajuda financeira)/i.test(msg)) {
+    return "Agradecemos imensamente pelo seu gesto de amor e solidariedade! Você pode contribuir via PIX pela chave E-mail: obrassociaispadreromeu@gmail.com ou por transferência bancária: SICOOB (Banco 756) • Agência 4293 • Conta Corrente 206.715-3. Também recebemos doações de alimentos e roupas diretamente em nossa sede.";
+  }
+  if (/(onde|endere[çc]o|local|fica|como chegar|bairro|rua|cep)/i.test(msg)) {
+    return "Nossa sede principal fica na Rua Conde de Irajá, 1052 – Torre, Recife – PE (CEP: 50710-310). Já o Ambulatório Santa Luzia fica na Rua José de Holanda, 1025 – Torre, e o Espaço de Cursos na Rua Aiapuá, 14 – Torre (Vila Santa Luzia).";
+  }
+  if (/(ambul|m[ée]dic|sa[úu]de|dent|odonto|psic|consult|exame|doutor|rem[ée]dio)/i.test(msg)) {
+    return "O Ambulatório Santa Luzia oferece atendimentos médicos gratuitos em diversas especialidades (clínica médica, pediatria, odontologia, psicologia, etc.), de segunda a sexta-feira, das 8h às 17h, na Rua José de Holanda, 1025 – Torre. Informações e agendamentos pelo telefone: (81) 3225-9194.";
+  }
+  if (/(projeto|servi[çc]o|atividad|meu renascer|casa do p[ãa]o|comipa|crian[çc]|curso|alfabetiza)/i.test(msg)) {
+    return "Mantemos nove projetos sociais ativos: Meu Renascer (apoio escolar para crianças), Ambulatório Santa Luzia (saúde gratuita), Pastoral do Sorriso e do Pão (refeições semanais), Ação Social (350 cestas básicas mensais), Evangelização 2000 (cursos profissionalizantes), COMIPA Casa do Pão e as Pastorais da Pessoa Idosa e da Pessoa com Deficiência.";
+  }
+  if (/(contato|telefone|whatsapp|zap|fone|email|e-mail|secretaria|falar)/i.test(msg)) {
+    return "Você pode entrar em contato conosco pelo WhatsApp (81) 98945-7785, pelo telefone fixo (81) 3225-9194 ou pelo e-mail obrassociaispadreromeu@gmail.com. Será uma alegria atender você!";
+  }
+  if (/(padre|monsenhor|romeu|hist[óo]ria|biografia|quem foi)/i.test(msg)) {
+    return "Monsenhor Romeu Gusmão da Fonte dedicou 65 anos de sua vida ao sacerdócio e ao cuidado com a comunidade na Paróquia da Torre, batizando mais de 90 mil pessoas e criando obras de caridade eternas que hoje formam o Instituto das Obras Sociais Padre Romeu da Fonte.";
+  }
+  return "Paz e bem! Sou o assistente virtual das Obras Sociais Padre Romeu da Fonte. Você pode tirar dúvidas sobre como doar (PIX), ser voluntário, atendimentos no Ambulatório Santa Luzia ou sobre nossos projetos sociais. Como posso te orientar?";
+}
 
 const QUICK_QUESTIONS = [
   "Como posso doar?",
@@ -78,23 +101,29 @@ export default function ChatAssistant() {
         signal: controller.signal,
       });
 
-      if (!response.ok) {
-        throw new Error("Erro na resposta do servidor");
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok || contentType.includes("text/html")) {
+        throw new Error("Resposta inválida do servidor");
       }
 
       const id = crypto.randomUUID();
       assistantId = id;
       setMessages((prev) => [...prev, { id, role: "assistant", content: "" }]);
 
+      let assistantText = "";
       if (response.body) {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
-        let assistantText = "";
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           assistantText += decoder.decode(value, { stream: true });
+          
+          if (assistantText.trim().startsWith("<!DOCTYPE") || assistantText.trim().startsWith("<html")) {
+            throw new Error("HTML recebido");
+          }
+
           const current = assistantText;
           setMessages((prev) =>
             prev.map((msg) =>
@@ -103,32 +132,37 @@ export default function ChatAssistant() {
           );
         }
       } else {
-        const textResponse = await response.text();
+        assistantText = await response.text();
+        if (assistantText.trim().startsWith("<!DOCTYPE") || assistantText.trim().startsWith("<html")) {
+          throw new Error("HTML recebido");
+        }
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.id === id ? { ...msg, content: textResponse } : msg
+            msg.id === id ? { ...msg, content: assistantText } : msg
           )
         );
       }
     } catch (error) {
       if ((error as Error).name === "AbortError") return;
 
+      const fallback = getFallbackResponse(text);
+
       setMessages((prev) => {
-        // Se a bolha do assistente já existe e está vazia, preenche ela;
-        // se já tinha texto parcial, mantém o que chegou.
         const bubble = assistantId
           ? prev.find((m) => m.id === assistantId)
           : undefined;
 
-        if (bubble && bubble.content) return prev;
+        if (bubble && bubble.content && !bubble.content.trim().startsWith("<!DOCTYPE") && !bubble.content.trim().startsWith("<html")) {
+          return prev;
+        }
         if (bubble) {
           return prev.map((m) =>
-            m.id === assistantId ? { ...m, content: FALLBACK_MESSAGE } : m
+            m.id === assistantId ? { ...m, content: fallback } : m
           );
         }
         return [
           ...prev,
-          { id: crypto.randomUUID(), role: "assistant", content: FALLBACK_MESSAGE },
+          { id: crypto.randomUUID(), role: "assistant", content: fallback },
         ];
       });
     } finally {

@@ -23,7 +23,7 @@ type AgentRaw = {
   entryDate: Date | null;
   areaExpertise: string | null;
   accessLevel: AgentAccessLevel;
-  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
+  user: { name: string; cpf: string | null; email: string | null; phone: string | null; address: string | null };
 };
 
 function toAgent(raw: AgentRaw): Agent {

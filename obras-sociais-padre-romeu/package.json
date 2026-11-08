@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "postinstall": "prisma generate --schema=prisma/postgres/schema.prisma",
+    "generate:docs": "node scripts/generate-documents.js",
     "dev": "next dev",
-    "build": "prisma generate --schema=prisma/postgres/schema.prisma && next build --webpack",
+    "build": "node scripts/generate-documents.js && prisma generate --schema=prisma/postgres/schema.prisma && next build --webpack",
     "start": "next start",
     "lint": "eslint"
   },
