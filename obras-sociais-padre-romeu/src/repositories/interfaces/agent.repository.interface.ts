@@ -32,7 +32,7 @@ export interface Agent {
   accessLevel: AgentAccessLevel;
   user: {
     name: string;
-    cpf: string;
+    cpf: string | null;
     email: string | null;
     phone: string | null;
     address: string | null;

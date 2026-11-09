@@ -15,11 +15,11 @@ export type RecipientVisibilityLevel = "SUMMARY" | "FULL";
  */
 export function resolveRecipientVisibility(
     accessLevel: AgentAccessLevel
-    ): RecipientVisibilityLevel {
-        if (accessLevel === "COORDENADOR" || accessLevel === "EQUIPE_MEDICA") {
-            return "FULL";
-        }
-        return "SUMMARY";
+): RecipientVisibilityLevel {
+    if (accessLevel === "COORDENADOR" || accessLevel === "EQUIPE_MEDICA") {
+        return "FULL";
+    }
+    return "SUMMARY";
 }
 
 export function canDeleteRecipient(accessLevel: AgentAccessLevel): boolean {
@@ -47,6 +47,11 @@ export function canChangeAccessLevel(accessLevel: AgentAccessLevel): boolean {
 }
 
 export function canViewAgentDetails(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
+
+// Cadastrar agentes, enviar convites e alterar o e-mail de login de outros agentes.
+export function canManageAgentAccounts(accessLevel: AgentAccessLevel): boolean {
     return accessLevel === "COORDENADOR";
 }
 

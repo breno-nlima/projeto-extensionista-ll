@@ -44,7 +44,7 @@ export class AuthService {
     }
 
     async login(email: string, password: string): Promise<Result<Actor>> {
-        const failure = fail("E-mail ou senha inválidos.");
+        const failure = fail("UNAUTHENTICATED", "E-mail ou senha inválidos.");
         if (exceedsPasswordLimit(password)) return failure;
 
         const credentials = await this.credentialRepo.findCredentialsByEmail(normalizeEmail(email));
@@ -84,17 +84,17 @@ export class AuthService {
     // (ex.: AgentService.create). A ação direta do coordenador é o sendInvite.
     async deliverInvite(agentId: number): Promise<Result<{ userId: number }>> {
         const credentials = await this.credentialRepo.findCredentialsById(agentId);
-        if (!credentials) return fail("Agente não encontrado.");
-        if (!credentials.email) return fail("O agente não tem e-mail cadastrado.");
+        if (!credentials) return fail("NOT_FOUND", "Agente não encontrado.");
+        if (!credentials.email) return fail("VALIDATION", "O agente não tem e-mail cadastrado.");
         if (credentials.passwordHash) {
-            return fail("Este agente já definiu a senha. Ele pode usar a opção 'esqueci minha senha'.");
+            return fail("CONFLICT", "Este agente já definiu a senha. Ele pode usar a opção 'esqueci minha senha'.");
         }
 
         try {
             await this.issueLink("INVITE", { userId: agentId, name: credentials.name, email: credentials.email });
         } catch (error) {
             console.error(`Falha ao enviar convite (agente ${agentId})`, error);
-            return fail("Não foi possível enviar o e-mail do convite. Tente novamente.");
+            return fail("EXTERNAL_FAILURE", "Não foi possível enviar o e-mail do convite. Tente novamente.");
         }
         return ok({ userId: agentId });
     }
@@ -102,11 +102,22 @@ export class AuthService {
     // Reenvio de convite pelo coordenador (e-mail que falhou, agentes antigos sem senha).
     async sendInvite(actor: Actor, agentId: number): Promise<Result<{ userId: number }>> {
         if (!canManageAgentAccounts(actor.accessLevel)) {
-            return fail("Apenas coordenadores podem enviar convites.");
+            return fail("FORBIDDEN", "Apenas coordenadores podem enviar convites.");
         }
         const result = await this.deliverInvite(agentId);
         if (result.ok) await auditSafely(this.auditRepo, actor, "ENVIAR_CONVITE", "agent", agentId);
         return result;
+    }
+
+    // Chamado pelo AgentService quando o e-mail de login de um agente muda.
+    // Convites em aberto (enviados ao e-mail antigo) deixam de valer; se o agente ainda
+    // não tem senha, um convite novo vai para o e-mail novo.
+    async handleEmailChanged(agentId: number): Promise<void> {
+        await this.credentialRepo.invalidateOpenTokens(agentId, this.now());
+        const credentials = await this.credentialRepo.findCredentialsById(agentId);
+        if (credentials && !credentials.passwordHash) {
+            await this.deliverInvite(agentId); // se falhar, já registra no console; o coordenador pode reenviar
+        }
     }
 
     // Resposta sempre igual, exista o e-mail ou não: não dá pra descobrir quem é agente.
@@ -143,7 +154,7 @@ export class AuthService {
     // Usado tanto pelo convite quanto pela redefinição.
     async setPasswordWithToken(token: string, newPassword: string): Promise<Result<{ userId: number }>> {
         const strength = validatePasswordStrength(newPassword);
-        if (!strength.valid) return fail(strength.reason);
+        if (!strength.valid) return fail("VALIDATION", strength.reason);
 
         const tokenHash = this.tokens.hash(token);
         // O hash é lento, então fica fora da transação.
@@ -152,16 +163,20 @@ export class AuthService {
         const result = await this.uow.run<Result<Actor>>(async ({ credentialRepo }) => {
             const now = this.now();
             const record = await credentialRepo.findTokenByHash(tokenHash);
-            if (!record || !isTokenUsable(record, now)) return fail("Link inválido ou expirado.");
+            if (!record || !isTokenUsable(record, now)) {
+                return fail("VALIDATION", "Link inválido ou expirado.");
+            }
 
             // Atômico: se outra requisição já usou este link, devolve false.
-            if (!(await credentialRepo.consumeToken(record.id, now))) return fail("Link inválido ou expirado.");
+            if (!(await credentialRepo.consumeToken(record.id, now))) {
+                return fail("VALIDATION", "Link inválido ou expirado.");
+            }
 
             await credentialRepo.setPassword(record.agentId, passwordHash, now);
             await credentialRepo.invalidateOpenTokens(record.agentId, now);
 
             const credentials = await credentialRepo.findCredentialsById(record.agentId);
-            if (!credentials) return fail("Link inválido ou expirado.");
+            if (!credentials) return fail("VALIDATION", "Link inválido ou expirado.");
             return ok({ userId: credentials.userId, accessLevel: credentials.accessLevel });
         });
 
@@ -179,7 +194,7 @@ export class AuthService {
             !credentials.passwordHash ||
             isSessionStale(issuedAt, credentials.passwordChangedAt)
         ) {
-            return fail("Sessão inválida.");
+            return fail("UNAUTHENTICATED", "Sessão inválida.");
         }
         return ok({ userId, accessLevel: credentials.accessLevel });
     }

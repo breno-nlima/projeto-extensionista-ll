@@ -1,4 +1,4 @@
-import { PersonIdentity } from "@/business-rules/duplicate.rules";
+import type { PersonIdentity } from "@/business-rules/duplicate.rules";
 
 export type VulnerabilityRisk = "BAIXO" | "MEDIO" | "ALTO";
 
@@ -35,6 +35,7 @@ export interface Recipient {
   vulnerabilityRisk: VulnerabilityRisk | null;
   individualIncome: number | null;
   notes: string | null;
+  whatsappConsentAt: Date | null; // RN18
   user: {
     name: string;
     cpf: string | null;
@@ -65,4 +66,6 @@ export interface IRecipientRepository {
   existsByFamily(familyId: number): Promise<boolean>;
   findRisksByIds(userIds: number[]): Promise<{ userId: number; vulnerabilityRisk: VulnerabilityRisk | null }[]>;
   findIdentitiesByBirthDate(birthDate: Date): Promise<PersonIdentity[]>;
+  // RN18: data do consentimento de WhatsApp (null = sem consentimento / revogado).
+  setWhatsappConsent(userId: number, at: Date | null): Promise<void>;
 }

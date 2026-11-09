@@ -55,6 +55,18 @@ enum EligibilityResult {
     PENDENTE
 }
 
+enum ReferralStatus {
+    PENDENTE
+    ATENDIDO
+    CANCELADO
+}
+
+enum NotificationStatus {
+    ENVIANDO
+    ENVIADO
+    FALHOU
+}
+
 model User {
     id Int @id @default(autoincrement())
     name String @db.VarChar(150)
@@ -83,10 +95,15 @@ model Recipient {
     observations String?
     photoKey String? @map("photo_key") @db.VarChar(255)
     whatsappConsentAt DateTime? @map("whatsapp_consent_at")
+    imageAuthorizedAt DateTime? @map("image_authorized_at")
+    imageAuthorizationExpiresAt DateTime? @map("image_authorization_expires_at")
+    imageAuthorizedBy String? @map("image_authorized_by") @db.VarChar(150)
 
     eligibilityReviews EligibilityReview[]
     enrollments RecipientEnrollment[]
     services Service[]
+    referrals Referral[]
+    notifications NotificationLog[]
 
     @@map("recipient")
 }
@@ -108,6 +125,7 @@ model Agent {
     performance Performance[]
     activities Activity[]
     passwordTokens PasswordToken[]
+    referrals Referral[] @relation("ReferralAuthor")
 
     @@map("agent")
 }
@@ -153,6 +171,8 @@ model Pastoral {
     enrollments RecipientEnrollment[]
     performances Performance[]
     activities Activity[]
+    referralsOut Referral[] @relation("ReferralFrom")
+    referralsIn Referral[] @relation("ReferralTo")
 
     @@map("pastoral")
 }
@@ -184,6 +204,7 @@ model Activity {
     dateConfirmedAt DateTime? @map("date_confirmed_at")
 
     services Service[]
+    notifications NotificationLog[]
 
     @@map("activity")
 }
@@ -200,6 +221,8 @@ model Service {
     deliveryConfirmedAt DateTime? @map("delivery_confirmed_at")
     deliveryConfirmedById Int? @map("delivery_confirmed_by_id")
     deliveryConfirmedBy Agent? @relation("DeliveryConfirmer", fields: [deliveryConfirmedById], references: [userId], onDelete: SetNull)
+
+    fulfilledReferrals Referral[]
 
     @@map("service")
 }
@@ -264,4 +287,41 @@ model AbsenceJustification {
 
     @@unique([enrollmentId, month])
     @@map("absence_justification")
+}
+
+model Referral {
+    id Int @id @default(autoincrement())
+    recipientId Int @map("recipient_id")
+    recipient Recipient @relation(fields: [recipientId], references: [userId], onDelete: Cascade)
+    fromPastoralId Int @map("from_pastoral_id")
+    fromPastoral Pastoral @relation("ReferralFrom", fields: [fromPastoralId], references: [id], onDelete: Cascade)
+    toPastoralId Int @map("to_pastoral_id")
+    toPastoral Pastoral @relation("ReferralTo", fields: [toPastoralId], references: [id], onDelete: Cascade)
+    referredById Int? @map("referred_by_id")
+    referredBy Agent? @relation("ReferralAuthor", fields: [referredById], references: [userId], onDelete: SetNull)
+    reason String?
+    status ReferralStatus @default(PENDENTE)
+    createdAt DateTime @default(now()) @map("created_at")
+    resolvedAt DateTime? @map("resolved_at")
+    fulfilledByServiceId Int? @map("fulfilled_by_service_id")
+    fulfilledByService Service? @relation(fields: [fulfilledByServiceId], references: [id], onDelete: SetNull)
+
+    @@index([toPastoralId, status])
+    @@index([recipientId, status])
+    @@map("referral")
+}
+
+model NotificationLog {
+    id Int @id @default(autoincrement())
+    activityId Int @map("activity_id")
+    activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+    recipientId Int @map("recipient_id")
+    recipient Recipient @relation(fields: [recipientId], references: [userId], onDelete: Cascade)
+    kind String @db.VarChar(10)
+    status NotificationStatus
+    error String? @db.VarChar(255)
+    updatedAt DateTime @updatedAt @map("updated_at")
+
+    @@unique([activityId, recipientId, kind])
+    @@map("notification_log")
 }

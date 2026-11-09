@@ -17,6 +17,7 @@ const recipientSelect = {
   vulnerabilityRisk: true,
   individualIncome: true,
   observations: true,
+  whatsappConsentAt: true,
   user: { select: { name: true, cpf: true, email: true, phone: true, address: true } },
 } as const;
 
@@ -33,6 +34,7 @@ type RecipientRaw = {
   vulnerabilityRisk: VulnerabilityRisk | null;
   individualIncome: unknown; // é Decimal no Prisma
   observations: string | null;
+  whatsappConsentAt: Date | null;
   user: { name: string; cpf: string | null; email: string | null; phone: string | null; address: string | null };
 };
 
@@ -52,6 +54,7 @@ function toRecipient(raw: RecipientRaw): Recipient {
         ? null
         : Number(raw.individualIncome),
     notes: raw.observations,
+    whatsappConsentAt: raw.whatsappConsentAt,
     user: raw.user,
   };
 }
@@ -145,6 +148,11 @@ export class RecipientRepository implements IRecipientRepository {
       select: { userId: true, user: { select: { name: true, birthDate: true } } },
     });
     return raw.map((r) => ({ id: r.userId, name: r.user.name, birthDate: r.user.birthDate }));
+  }
+
+  // RN18
+  async setWhatsappConsent(userId: number, at: Date | null): Promise<void> {
+    await this.db.recipient.update({ where: { userId }, data: { whatsappConsentAt: at } });
   }
 
   async findRisksByIds(

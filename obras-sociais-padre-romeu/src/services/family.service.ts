@@ -43,7 +43,7 @@ export class FamilyService {
 
     async create(actor: Actor, data: CreateFamilyInput): Promise<Result<{ id: number }>> {
         const check = validateFamilyFields(data);
-        if (!check.valid) return fail(check.reason);
+        if (!check.valid) return fail("VALIDATION", check.reason);
 
         const created = await this.familyRepo.create(data);
         await auditSafely(this.auditRepo, actor, "CRIAR_FAMILIA", "family", created.id);
@@ -52,7 +52,7 @@ export class FamilyService {
 
     async getById(actor: Actor, id: number): Promise<Result<FamilyView>> {
         const family = await this.familyRepo.findById(id);
-        if (!family) return fail("Família não encontrada.");
+        if (!family) return fail("NOT_FOUND", "Família não encontrada.");
         return ok(toView(actor, family));
     }
 
@@ -63,8 +63,8 @@ export class FamilyService {
 
     async update(actor: Actor, id: number, data: UpdateFamilyInput): Promise<Result<{ id: number }>> {
         const check = validateFamilyFields(data);
-        if (!check.valid) return fail(check.reason);
-        if (!(await this.familyRepo.findById(id))) return fail("Família não encontrada.");
+        if (!check.valid) return fail("VALIDATION", check.reason);
+        if (!(await this.familyRepo.findById(id))) return fail("NOT_FOUND", "Família não encontrada.");
 
         await this.familyRepo.update(id, data);
         await auditSafely(this.auditRepo, actor, "ATUALIZAR_FAMILIA", "family", id);
@@ -73,16 +73,16 @@ export class FamilyService {
 
     async delete(actor: Actor, id: number): Promise<Result<{ id: number }>> {
         if (!canDeleteRecord(actor.accessLevel)) {
-            return fail("Apenas coordenadores podem excluir famílias.");
+            return fail("FORBIDDEN", "Apenas coordenadores podem excluir famílias.");
         }
-        if (!(await this.familyRepo.findById(id))) return fail("Família não encontrada.");
+        if (!(await this.familyRepo.findById(id))) return fail("NOT_FOUND", "Família não encontrada.");
 
         const [dependents, hasRecipient] = await Promise.all([
             this.dependentRepo.findByFamily(id),
             this.recipientRepo.existsByFamily(id),
         ]);
         if (dependents.length > 0 || hasRecipient) {
-            return fail("Não é possível excluir uma família com beneficiário ou dependentes vinculados.");
+            return fail("CONFLICT", "Não é possível excluir uma família com beneficiário ou dependentes vinculados.");
         }
 
         await this.familyRepo.delete(id);

@@ -23,7 +23,7 @@ type AgentRaw = {
   entryDate: Date | null;
   areaExpertise: string | null;
   accessLevel: AgentAccessLevel;
-  user: { name: string; cpf: string; email: string | null; phone: string | null; address: string | null };
+  user: { name: string; cpf: string | null; email: string | null; phone: string | null; address: string | null };
 };
 
 function toAgent(raw: AgentRaw): Agent {
@@ -39,6 +39,7 @@ function toAgent(raw: AgentRaw): Agent {
 
 export class AgentRepository implements IAgentRepository {
   constructor(private readonly db: DbClient = prismaPostgres) {}
+
   async create(data: CreateAgentInput): Promise<Agent> {
     const created = await this.db.user.create({
       data: {

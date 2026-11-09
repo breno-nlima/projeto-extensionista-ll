@@ -132,18 +132,18 @@ export class ServiceRepository implements IServiceRepository {
 
     // NOVO — RN05
     async findServiceDatesByPastoralSince(
-      pastoralId: number,
-      since: Date
-    ): Promise<{ recipientId: number; serviceDate: Date }[]> {
-      const raw = await this.db.service.findMany({
-        where: {
-          activity: { pastoralId },
-          recipientId: { not: null },
-          status: "CONFIRMADO",
-          serviceDate: { gte: since },
-        },
-        select: { recipientId: true, serviceDate: true },
-      });
-      return raw.map((r) => ({ recipientId: r.recipientId as number, serviceDate: r.serviceDate }));
+        pastoralId: number,
+        since: Date
+        ): Promise<{ recipientId: number; serviceDate: Date }[]> {
+        const raw = await this.db.service.findMany({
+            where: {
+            activity: { pastoralId },
+            recipientId: { not: null },
+            status: "CONFIRMADO",
+            serviceDate: { gte: since },
+            },
+            select: { recipientId: true, serviceDate: true },
+        });
+        return raw.map((r) => ({ recipientId: r.recipientId as number, serviceDate: r.serviceDate }));
     }
 }

@@ -24,7 +24,10 @@ import {
     type CrossPastoralAlert,
     type OtherPastoralAttendance,
 } from "@/business-rules/services.rules";
+import { normalizeBrazilianPhone } from "@/business-rules/notification.rules";
 import { ok, fail, type Result, type Actor } from "@/services/result";
+import type { IRecipientPhotoRepository } from "@/repositories/interfaces/recipient-photo.repository.interface";
+import type { IFileStorage } from "@/services/interfaces/file-storage";
 
 export type RecipientView =
     | { visibility: "FULL"; data: Recipient }
@@ -40,6 +43,8 @@ export class RecipientService {
         private readonly recipientRepo: IRecipientRepository,
         private readonly serviceRepo: IServiceRepository,
         private readonly uow: IUnitOfWork,
+        private readonly photoRepo: IRecipientPhotoRepository,
+        private readonly storage: IFileStorage,
         private readonly auditRepo: IAuditLogRepository // vem do Mongo, fora da transação
     ) {}
 
@@ -151,16 +156,59 @@ export class RecipientService {
         const incomeCheck = validateIndividualIncome(data.individualIncome);
         if (!incomeCheck.valid) return fail("VALIDATION", incomeCheck.reason);
 
+        let consentRevoked = false;
         const result = await this.uow.run<Result<{ userId: number }>>(async ({ recipientRepo }) => {
-            if (!(await recipientRepo.findSummaryById(userId))) {
-                return fail("NOT_FOUND", "Beneficiário não encontrado.");
-            }
+            const existing = await recipientRepo.findById(userId);
+            if (!existing) return fail("NOT_FOUND", "Beneficiário não encontrado.");
+
             await recipientRepo.update(userId, data);
+
+            // RN18: o consentimento foi dado para aquele número. Trocou o telefone -> confirmar de novo.
+            if (
+                data.phone !== undefined &&
+                data.phone !== existing.user.phone &&
+                existing.whatsappConsentAt !== null
+            ) {
+                await recipientRepo.setWhatsappConsent(userId, null);
+                consentRevoked = true;
+            }
             return ok({ userId });
         });
 
-        if (result.ok) await this.audit(actor, "ATUALIZAR_BENEFICIARIO", userId);
+        if (result.ok) {
+            await this.audit(actor, "ATUALIZAR_BENEFICIARIO", userId);
+            if (consentRevoked) await this.audit(actor, "REVOGAR_CONSENTIMENTO_WHATSAPP", userId);
+        }
         return result;
+    }
+
+    // RN18 — registra ou revoga o consentimento para receber avisos por WhatsApp.
+    // Para consentir, o beneficiário precisa ter um celular válido cadastrado.
+    async setWhatsappConsent(
+        actor: Actor,
+        userId: number,
+        consented: boolean
+    ): Promise<Result<{ userId: number; whatsappConsentAt: Date | null }>> {
+        const recipient = await this.recipientRepo.findById(userId);
+        if (!recipient) return fail("NOT_FOUND", "Beneficiário não encontrado.");
+
+        if (consented && !normalizeBrazilianPhone(recipient.user.phone)) {
+            return fail("VALIDATION", "Cadastre um celular válido antes de registrar o consentimento.");
+        }
+
+        // Já está no estado pedido: nada a fazer.
+        if (consented === (recipient.whatsappConsentAt !== null)) {
+            return ok({ userId, whatsappConsentAt: recipient.whatsappConsentAt });
+        }
+
+        const at = consented ? new Date() : null;
+        await this.recipientRepo.setWhatsappConsent(userId, at);
+        await this.audit(
+            actor,
+            consented ? "REGISTRAR_CONSENTIMENTO_WHATSAPP" : "REVOGAR_CONSENTIMENTO_WHATSAPP",
+            userId
+        );
+        return ok({ userId, whatsappConsentAt: at });
     }
 
     async delete(actor: Actor, userId: number): Promise<Result<{ userId: number }>> {
@@ -175,6 +223,9 @@ export class RecipientService {
             return fail("CONFLICT", "Não é possível excluir um beneficiário com atendimentos registrados.");
         }
 
+        // A chave precisa ser lida antes: depois de excluir a linha, ela não existe mais.
+        const photoKey = (await this.photoRepo.getSubject(userId))?.photoKey ?? null;
+
         const result = await this.uow.run<Result<{ userId: number }>>(async ({ recipientRepo }) => {
             if (!(await recipientRepo.findSummaryById(userId))) {
                 return fail("NOT_FOUND", "Beneficiário não encontrado.");
@@ -183,7 +234,15 @@ export class RecipientService {
             return ok({ userId });
         });
 
-        if (result.ok) await this.audit(actor, "EXCLUIR_BENEFICIARIO", userId);
+        if (result.ok) {
+            // Já excluído no banco: se apagar o arquivo falhar, só registramos (fica um arquivo órfão).
+            if (photoKey) {
+                await this.storage.delete(photoKey).catch((error) => {
+                    console.error(`Falha ao apagar a foto do beneficiário excluído (${photoKey})`, error);
+                });
+            }
+            await this.audit(actor, "EXCLUIR_BENEFICIARIO", userId);
+        }
         return result;
     }
 
