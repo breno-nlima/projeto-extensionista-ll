@@ -2,7 +2,7 @@ export type UserType = "BENEFICIARIO" | "AGENTE"; // ADMIN pendente: ainda falta
 
 export interface CreateUserInput {
   name: string;
-  cpf?: string | null;
+  cpf?: string;
   birthDate?: Date;
   phone?: string;
   email?: string;

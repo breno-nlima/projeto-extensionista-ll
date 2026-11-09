@@ -7,6 +7,7 @@ import type { IActivityRepository } from "@/repositories/interfaces/activity.rep
 import type { IPastoralRepository } from "@/repositories/interfaces/pastoral.repository.interface";
 import type { IRecipientRepository } from "@/repositories/interfaces/recipient.repository.interface";
 import type { IAuditLogRepository } from "@/repositories/interfaces/audit-log.repository.interface";
+import type { IReferralRepository } from "@/repositories/interfaces/referral.repository.interface";
 import type { CrossPastoralAlert } from "@/business-rules/services.rules";
 import {
     decideServiceStatus,
@@ -31,6 +32,7 @@ export class TreatmentService {
         private readonly pastoralRepo: IPastoralRepository,
         private readonly recipientRepo: IRecipientRepository,
         private readonly recipientService: RecipientService,
+        private readonly referralRepo: IReferralRepository,
         private readonly auditRepo: IAuditLogRepository // Mongo, fora de transação
     ) {}
 
@@ -44,6 +46,18 @@ export class TreatmentService {
             });
         } catch (error) {
             console.error(`Falha ao registrar auditoria (${acao}, service ${entidadeIdAfetado})`, error);
+        }
+    }
+
+    private async fulfillReferrals(
+        recipientId: number,
+        pastoralId: number,
+        serviceId: number
+    ): Promise<void> {
+        try {
+            await this.referralRepo.fulfillPending(recipientId, pastoralId, serviceId, new Date());
+        } catch (error) {
+            console.error(`Falha ao dar baixa em encaminhamentos (service ${serviceId})`, error);
         }
     }
 
@@ -83,6 +97,10 @@ export class TreatmentService {
         const service = await this.serviceRepo.create({ ...data, status });
         await this.audit(actor, "REGISTRAR_ATENDIMENTO", service.id);
 
+        if (data.recipientId !== undefined) {
+            await this.fulfillReferrals(data.recipientId, activity.pastoralId, service.id);
+        }
+
         return ok({ service, crossPastoralAlert });
     }
 
@@ -117,6 +135,7 @@ export class TreatmentService {
         if (!updated) return fail("NOT_FOUND", "Atendimento não encontrado.");
 
         await this.audit(actor, "REGULARIZAR_ATENDIMENTO", serviceId);
+        await this.fulfillReferrals(recipientId, activity.pastoralId, serviceId);
         return ok({ service: updated, crossPastoralAlert: alert.data });
     }
 

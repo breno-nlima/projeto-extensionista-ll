@@ -39,6 +39,7 @@ function toAgent(raw: AgentRaw): Agent {
 
 export class AgentRepository implements IAgentRepository {
   constructor(private readonly db: DbClient = prismaPostgres) {}
+
   async create(data: CreateAgentInput): Promise<Agent> {
     const created = await this.db.user.create({
       data: {

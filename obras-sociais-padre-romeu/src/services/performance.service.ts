@@ -21,15 +21,17 @@ export class PerformanceService {
     // Inclui o agente na pastoral. Se ele já atuou e saiu, reativa a linha antiga.
     async join(actor: Actor, data: CreatePerformanceInput): Promise<Result<Performance>> {
         if (!canManagePastoralMembers(actor.accessLevel)) {
-            return fail("Apenas coordenadores podem incluir agentes em uma pastoral.");
+            return fail("FORBIDDEN", "Apenas coordenadores podem incluir agentes em uma pastoral.");
         }
-        if (Number.isNaN(data.startDate.getTime())) return fail("Data de início inválida.");
-        if (!(await this.agentRepo.findById(data.agentId))) return fail("Agente não encontrado.");
-        if (!(await this.pastoralRepo.findById(data.pastoralId))) return fail("Pastoral não encontrada.");
+        if (Number.isNaN(data.startDate.getTime())) return fail("VALIDATION", "Data de início inválida.");
+        if (!(await this.agentRepo.findById(data.agentId))) return fail("NOT_FOUND", "Agente não encontrado.");
+        if (!(await this.pastoralRepo.findById(data.pastoralId))) {
+            return fail("NOT_FOUND", "Pastoral não encontrada.");
+        }
 
         const existing = await this.performanceRepo.findByKey(data.agentId, data.pastoralId);
         if (existing && existing.endDate === null) {
-            return fail("Este agente já atua nesta pastoral.");
+            return fail("CONFLICT", "Este agente já atua nesta pastoral.");
         }
 
         const performance = existing
@@ -47,12 +49,12 @@ export class PerformanceService {
 
     async leave(actor: Actor, agentId: number, pastoralId: number): Promise<Result<Performance>> {
         if (!canManagePastoralMembers(actor.accessLevel)) {
-            return fail("Apenas coordenadores podem retirar agentes de uma pastoral.");
+            return fail("FORBIDDEN", "Apenas coordenadores podem retirar agentes de uma pastoral.");
         }
 
         const existing = await this.performanceRepo.findByKey(agentId, pastoralId);
         if (!existing || existing.endDate !== null) {
-            return fail("Este agente não atua nesta pastoral.");
+            return fail("CONFLICT", "Este agente não atua nesta pastoral.");
         }
 
         const finished = await this.performanceRepo.finish(agentId, pastoralId);
