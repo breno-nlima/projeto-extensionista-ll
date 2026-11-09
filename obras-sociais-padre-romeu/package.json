@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate --schema=prisma/postgres/schema.prisma",
+    "generate:docs": "node scripts/generate-documents.js",
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/generate-documents.js && prisma generate --schema=prisma/postgres/schema.prisma && next build --webpack",
     "start": "next start",
     "lint": "eslint"
   },
@@ -36,6 +38,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
+    "postcss": "^8.5.2",
     "prisma": "^7.9.1",
     "tailwindcss": "^4",
     "typescript": "^5"

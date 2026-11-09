@@ -38,7 +38,7 @@ export default function DesktopGallery() {
       imageSrc: "/projetos/evangelizacao-2000.png",
     },
     {
-      title: "Preparação da Sopa e Pão",
+      title: "Preparação do Alimento e Pão",
       tag: "Pastoral do Sorriso",
       aspect: "aspect-[4/3]",
       imageSrc: "/projetos/pastoral-sorriso-pao.png",

@@ -16,6 +16,8 @@ interface DocumentItem {
   date: string;
   size: string;
   description: string;
+  fileUrl: string;
+  fileName: string;
 }
 
 export default function DocumentsScreen({ onNavigate }: DocumentsScreenProps) {
@@ -30,54 +32,110 @@ export default function DocumentsScreen({ onNavigate }: DocumentsScreenProps) {
       category: "TRANSPARÊNCIA",
       tagColor: "border-blue-400 text-blue-600 bg-blue-50/50",
       date: "Jan/2026",
-      size: "2.4 MB",
+      size: "10.9 KB",
       description: "Demonstrativo detalhado de todas as atividades, metas atingidas, número de atendimentos e impacto social gerado durante o exercício de 2025.",
+      fileUrl: "/documentos/relatorio-anual-2025.pdf",
+      fileName: "Relatorio-Anual-2025-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: 2,
-      title: "Prestação de Contas 2025",
-      category: "FISCAL",
+      title: "Relatório ESG 2025",
+      category: "ESG",
       tagColor: "border-emerald-400 text-emerald-600 bg-emerald-50/50",
-      date: "Dez/2025",
-      size: "1.8 MB",
-      description: "Balanço patrimonial, demonstrativo de receitas de doações, despesas operacionais e parecer fiscal do conselho curador.",
+      date: "Jan/2026",
+      size: "7.0 KB",
+      description: "Indicadores ambientais, sociais e de governança alinhados às melhores práticas de sustentabilidade e impacto comunitário.",
+      fileUrl: "/documentos/relatorio-esg-2025.pdf",
+      fileName: "Relatorio-ESG-2025-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: 3,
-      title: "Planejamento 2025",
+      title: "Plano Anual 2026",
       category: "PLANEJAMENTO",
       tagColor: "border-amber-400 text-amber-600 bg-amber-50/50",
-      date: "Fev/2025",
-      size: "1.2 MB",
-      description: "Plano plurianual com metas prioritárias para ampliação dos ambulatórios e novos cursos profissionalizantes na comunidade.",
+      date: "Vigente",
+      size: "6.5 KB",
+      description: "Planejamento estratégico e metas prioritárias para o ano de 2026, incluindo expansão do Ambulatório Santa Luzia e Meu Renascer.",
+      fileUrl: "/documentos/plano-anual-2026.pdf",
+      fileName: "Plano-Anual-2026-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: 4,
+      title: "Portfólio Institucional",
+      category: "INSTITUCIONAL",
+      tagColor: "border-purple-400 text-purple-600 bg-purple-50/50",
+      date: "Edição 2026",
+      size: "8.6 KB",
+      description: "Conheça detalhadamente todos os 9 projetos sociais mantidos pela instituição, sua história, endereços e canais de apoio.",
+      fileUrl: "/documentos/portfolio-institucional.pdf",
+      fileName: "Portfolio-Institucional-Obras-Sociais-Pe-Romeu.pdf",
+    },
+    {
+      id: 5,
+      title: "Regulamento de Compras",
+      category: "REGULAMENTO",
+      tagColor: "border-slate-400 text-slate-600 bg-slate-50/50",
+      date: "Vigente",
+      size: "5.8 KB",
+      description: "Normas internas de transparência, cotações de preços, contratação de serviços e prestação de contas da entidade.",
+      fileUrl: "/documentos/regulamento-compras-e-contratacoes.pdf",
+      fileName: "Regulamento-Compras-Contratacoes-Obras-Sociais-Pe-Romeu.pdf",
+    },
+    {
+      id: 6,
+      title: "Prestação de Contas 2025",
+      category: "FISCAL",
+      tagColor: "border-emerald-400 text-emerald-600 bg-emerald-50/50",
+      date: "Jan/2026",
+      size: "5.5 KB",
+      description: "Balanço patrimonial consolidado, demonstrativo contábil de receitas e despesas e parecer conclusivo do conselho fiscal.",
+      fileUrl: "/documentos/prestacao-de-contas-2025.pdf",
+      fileName: "Prestacao-de-Contas-2025-Obras-Sociais-Pe-Romeu.pdf",
+    },
+    {
+      id: 7,
       title: "Estatuto Social",
       category: "INSTITUCIONAL",
       tagColor: "border-purple-400 text-purple-600 bg-purple-50/50",
       date: "Vigente",
-      size: "950 KB",
-      description: "Estatuto constitutivo das Obras Sociais Pe. Romeu da Fonte, registrado em cartório com diretrizes e estrutura de governança.",
+      size: "5.0 KB",
+      description: "Estatuto constitutivo das Obras Sociais Monsenhor Romeu Gusmão da Fonte registrado em cartório com estrutura de governança.",
+      fileUrl: "/documentos/estatuto-social.pdf",
+      fileName: "Estatuto-Social-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
-      id: 5,
-      title: "Regulamento de Voluntariado",
+      id: 8,
+      title: "Regulamento Voluntariado",
       category: "REGULAMENTO",
       tagColor: "border-indigo-400 text-indigo-600 bg-indigo-50/50",
       date: "Vigente",
-      size: "680 KB",
+      size: "4.5 KB",
       description: "Normas de conduta, direitos, deveres e termo de adesão ao serviço voluntário conforme Lei Federal nº 9.608/1998.",
+      fileUrl: "/documentos/regulamento-voluntariado.pdf",
+      fileName: "Regulamento-Voluntariado-Obras-Sociais-Pe-Romeu.pdf",
     },
   ];
 
   const handleDownload = (doc: DocumentItem) => {
     setDownloadingId(doc.id);
-    setTimeout(() => {
+
+    try {
+      const link = document.createElement("a");
+      link.href = doc.fileUrl;
+      link.download = doc.fileName;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setDownloadSuccess(`Download iniciado: ${doc.title}`);
+      setTimeout(() => setDownloadingId(null), 500);
+      setTimeout(() => setDownloadSuccess(null), 3500);
+    } catch {
+      window.open(doc.fileUrl, "_blank");
       setDownloadingId(null);
-      setDownloadSuccess(`Download concluído: ${doc.title}.pdf`);
-      setTimeout(() => setDownloadSuccess(null), 3000);
-    }, 1000);
+    }
   };
 
   return (
@@ -104,9 +162,15 @@ export default function DocumentsScreen({ onNavigate }: DocumentsScreenProps) {
               className="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-[#1a2d5a]/40 hover:shadow-xs transition-all flex flex-col justify-between items-center text-center"
             >
               {/* Ícone de documento em moldura suave */}
-              <div className="w-12 h-12 rounded-xl bg-blue-50/70 border border-blue-100 flex items-center justify-center text-[#1b2a56] mb-2.5">
+              <a
+                href={doc.fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir PDF"
+                className="w-12 h-12 rounded-xl bg-blue-50/70 hover:bg-blue-100 border border-blue-100 flex items-center justify-center text-[#1b2a56] mb-2.5 transition-colors"
+              >
                 <FileText className="w-6 h-6 stroke-[1.8]" />
-              </div>
+              </a>
 
               {/* Tag / Categoria */}
               <span
@@ -176,22 +240,35 @@ export default function DocumentsScreen({ onNavigate }: DocumentsScreenProps) {
               {viewingDoc.description}
             </p>
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  handleDownload(viewingDoc);
-                  setViewingDoc(null);
-                }}
-                className="flex-1 py-2.5 bg-[#1b2a56] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Oficial</span>
-              </button>
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDownload(viewingDoc);
+                    setViewingDoc(null);
+                  }}
+                  className="flex-1 py-2.5 bg-[#1b2a56] hover:bg-[#162347] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Baixar PDF</span>
+                </button>
+
+                <a
+                  href={viewingDoc.fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-medium flex items-center justify-center gap-1"
+                >
+                  <span>Abrir</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setViewingDoc(null)}
-                className="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-medium cursor-pointer"
+                className="w-full py-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-xl text-xs font-medium cursor-pointer"
               >
                 Fechar
               </button>

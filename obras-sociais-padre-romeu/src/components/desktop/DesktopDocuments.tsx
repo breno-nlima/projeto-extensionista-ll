@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Download, CheckCircle } from "lucide-react";
+import { FileText, Download, CheckCircle, ExternalLink } from "lucide-react";
 
 interface DocItem {
   id: string;
@@ -9,6 +9,8 @@ interface DocItem {
   title: string;
   description: string;
   tagColor: string;
+  fileUrl: string;
+  fileName: string;
 }
 
 export default function DesktopDocuments() {
@@ -22,6 +24,8 @@ export default function DesktopDocuments() {
       title: "Relatório Anual 2025",
       description: "Resultados e impactos das atividades realizadas em 2025.",
       tagColor: "bg-blue-100 text-blue-800",
+      fileUrl: "/documentos/relatorio-anual-2025.pdf",
+      fileName: "Relatorio-Anual-2025-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: "relatorio-esg",
@@ -29,6 +33,8 @@ export default function DesktopDocuments() {
       title: "Relatório ESG 2025",
       description: "Indicadores ambientais, sociais e de governança.",
       tagColor: "bg-emerald-100 text-emerald-800",
+      fileUrl: "/documentos/relatorio-esg-2025.pdf",
+      fileName: "Relatorio-ESG-2025-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: "plano-2026",
@@ -36,6 +42,8 @@ export default function DesktopDocuments() {
       title: "Plano Anual 2026",
       description: "Planejamento estratégico e metas para o ano de 2026.",
       tagColor: "bg-amber-100 text-amber-800",
+      fileUrl: "/documentos/plano-anual-2026.pdf",
+      fileName: "Plano-Anual-2026-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: "portfolio-institucional",
@@ -43,6 +51,8 @@ export default function DesktopDocuments() {
       title: "Portfólio Institucional",
       description: "Conheça todos os projetos e ações da instituição.",
       tagColor: "bg-purple-100 text-purple-800",
+      fileUrl: "/documentos/portfolio-institucional.pdf",
+      fileName: "Portfolio-Institucional-Obras-Sociais-Pe-Romeu.pdf",
     },
     {
       id: "regulamento-compras",
@@ -50,16 +60,36 @@ export default function DesktopDocuments() {
       title: "Regulamento de Compras e Contratações",
       description: "Regulamento de Compras e Contratações da entidade.",
       tagColor: "bg-slate-100 text-slate-800",
+      fileUrl: "/documentos/regulamento-compras-e-contratacoes.pdf",
+      fileName: "Regulamento-Compras-Contratacoes-Obras-Sociais-Pe-Romeu.pdf",
     },
   ];
 
-  const handleDownload = (id: string, title: string) => {
-    setDownloadingId(id);
-    setTimeout(() => {
+  const handleDownload = (doc: DocItem) => {
+    setDownloadingId(doc.id);
+
+    try {
+      // Dispara o download direto do PDF
+      const link = document.createElement("a");
+      link.href = doc.fileUrl;
+      link.download = doc.fileName;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setDownloadedId(doc.id);
+      setTimeout(() => {
+        setDownloadingId(null);
+      }, 500);
+      setTimeout(() => {
+        setDownloadedId(null);
+      }, 3500);
+    } catch {
+      window.open(doc.fileUrl, "_blank");
       setDownloadingId(null);
-      setDownloadedId(id);
-      setTimeout(() => setDownloadedId(null), 3000);
-    }, 1000);
+    }
   };
 
   return (
@@ -94,9 +124,15 @@ export default function DesktopDocuments() {
                     <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-md tracking-wider ${doc.tagColor}`}>
                       {doc.tag}
                     </span>
-                    <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <a
+                      href={doc.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Abrir PDF no navegador"
+                      className="w-9 h-9 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 flex items-center justify-center transition-colors"
+                    >
                       <FileText className="w-5 h-5" />
-                    </div>
+                    </a>
                   </div>
 
                   <h3 className="font-bold text-slate-850 text-base mb-2">
@@ -107,32 +143,44 @@ export default function DesktopDocuments() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDownload(doc.id, doc.title)}
-                  disabled={isDownloading}
-                  className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                    isDone
-                      ? "bg-emerald-600 text-white"
-                      : isDownloading
-                      ? "bg-slate-200 text-slate-600 cursor-wait"
-                      : "bg-[#1b2a56] hover:bg-[#162347] text-white active:scale-95"
-                  }`}
-                >
-                  {isDone ? (
-                    <>
-                      <CheckCircle className="w-4 h-4" />
-                      <span>Download Concluído</span>
-                    </>
-                  ) : isDownloading ? (
-                    <span>Gerando PDF...</span>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4" />
-                      <span>Baixar PDF</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(doc)}
+                    disabled={isDownloading}
+                    className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      isDone
+                        ? "bg-emerald-600 text-white"
+                        : isDownloading
+                        ? "bg-slate-200 text-slate-600 cursor-wait"
+                        : "bg-[#1b2a56] hover:bg-[#162347] text-white active:scale-95"
+                    }`}
+                  >
+                    {isDone ? (
+                      <>
+                        <CheckCircle className="w-4 h-4" />
+                        <span>Download Concluído</span>
+                      </>
+                    ) : isDownloading ? (
+                      <span>Baixando PDF...</span>
+                    ) : (
+                      <>
+                        <Download className="w-4 h-4" />
+                        <span>Baixar PDF</span>
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href={doc.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-center text-[11px] text-slate-500 hover:text-blue-700 hover:underline flex items-center justify-center gap-1 py-1 transition-colors"
+                  >
+                    <span>Visualizar no navegador</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               </div>
             );
           })}
