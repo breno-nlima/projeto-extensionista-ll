@@ -8,7 +8,7 @@ const COOKIE_NAME = "token";
 const MAX_AGE_SECONDS = 60 * 60 * 8; // 8 horas
 
 export interface Session {
-  userId: number;
+    userId: number;
 }
 
 function getSecret(): Uint8Array {
