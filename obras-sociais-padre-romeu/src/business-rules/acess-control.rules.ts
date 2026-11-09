@@ -3,7 +3,7 @@
 
 export type AgentAccessLevel = "AGENTE" | "COORDENADOR" | "EQUIPE_MEDICA";
 
-export type RecipientVisibilityLevel = "SUMMARY" | "FULL";
+export type RecipientVisibilityLevel = "SUMMARY" | "FULL"
 
 /**
  * RN02 — Decide se quem pede o dado vê o Recipient completo (documento,
@@ -57,4 +57,13 @@ export function canManageAgentAccounts(accessLevel: AgentAccessLevel): boolean {
 
 export function canViewRiskReport(accessLevel: AgentAccessLevel): boolean {
     return resolveRecipientVisibility(accessLevel) === "FULL";
+}
+
+export function canBroadcastNotifications(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}
+
+// O histórico de envios guarda telefone e texto das mensagens.
+export function canViewMessageLogs(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
 }
