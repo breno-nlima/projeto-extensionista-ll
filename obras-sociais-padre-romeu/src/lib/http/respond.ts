@@ -36,3 +36,7 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
         return internalError(error);
     }
 }
+
+export function payloadTooLarge(message: string): Response {
+    return Response.json({ error: { code: "VALIDATION", message } }, { status: 413 });
+}
