@@ -67,3 +67,7 @@ export function canBroadcastNotifications(accessLevel: AgentAccessLevel): boolea
 export function canViewMessageLogs(accessLevel: AgentAccessLevel): boolean {
     return accessLevel === "COORDENADOR";
 }
+
+export function canViewAuditLog(accessLevel: AgentAccessLevel): boolean {
+    return accessLevel === "COORDENADOR";
+}

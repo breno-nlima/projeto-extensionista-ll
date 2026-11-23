@@ -24,6 +24,7 @@ const recipientSelect = {
 // RN02 — só os campos que a entrevista define como públicos
 const recipientSummarySelect = {
   userId: true,
+  whatsappConsentAt: true,
   user: { select: { name: true, cpf: true, address: true } },
 } as const;
 
@@ -40,6 +41,7 @@ type RecipientRaw = {
 
 type RecipientSummaryRaw = {
   userId: number;
+  whatsappConsentAt: Date | null;
   user: { name: string; cpf: string | null; address: string | null };
 };
 
@@ -65,6 +67,7 @@ function toRecipientSummary(raw: RecipientSummaryRaw): RecipientSummary {
     name: raw.user.name,
     cpf: raw.user.cpf,
     address: raw.user.address,
+    whatsappConsentAt: raw.whatsappConsentAt,
   };
 }
 

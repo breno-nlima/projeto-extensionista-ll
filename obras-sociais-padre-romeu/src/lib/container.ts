@@ -15,7 +15,7 @@ import { ReferralRepository } from "@/repositories/prisma/referral.repository";
 import { NotificationRepository } from "@/repositories/prisma/notification.repository";
 // AJUSTE: nome e caminho do repository de auditoria (Mongo) que você já tem.
 import { AuditLogRepository } from "@/repositories/mongoose/audit-log.repository";
-
+import { AuditService } from "@/services/audit.service";
 import { BcryptPasswordHasher } from "@/lib/security/bcrypt-password-hasher";
 import { CryptoTokenGenerator } from "@/lib/security/crypto-token-generator";
 import { ConsoleEmailSender } from "@/lib/email/console-email-sender";
@@ -173,6 +173,7 @@ function createContainer() {
             whatsappStatusChecker,
             auditRepo
         ),
+        auditService: new AuditService(auditRepo),
     };
 }
 

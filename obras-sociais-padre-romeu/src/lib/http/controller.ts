@@ -89,3 +89,7 @@ export async function readBodyLimited(request: Request, maxBytes: number): Promi
     }
     return { ok: true, data: bytes };
 }
+
+export function emptyUpdate(data: object): Response | null {
+    return Object.keys(data).length === 0 ? validationError("Informe ao menos um campo para atualizar.") : null;
+}

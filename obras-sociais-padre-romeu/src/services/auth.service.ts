@@ -185,6 +185,38 @@ export class AuthService {
         return ok({ userId: result.data.userId });
     }
 
+    // Troca de senha com o agente logado. O passwordChangedAt faz o resolveActor recusar
+    // qualquer sessão emitida antes, então todas as sessões (a atual inclusive) caem.
+    async changePassword(
+        actor: Actor,
+        currentPassword: string,
+        newPassword: string
+    ): Promise<Result<{ userId: number }>> {
+        if (exceedsPasswordLimit(currentPassword)) return fail("VALIDATION", "Senha atual incorreta.");
+
+        const strength = validatePasswordStrength(newPassword);
+        if (!strength.valid) return fail("VALIDATION", strength.reason);
+
+        const credentials = await this.credentialRepo.findCredentialsById(actor.userId);
+        if (!credentials?.passwordHash) return fail("UNAUTHENTICATED", "Sessão inválida.");
+
+        if (!(await this.hasher.verify(currentPassword, credentials.passwordHash))) {
+            return fail("VALIDATION", "Senha atual incorreta.");
+        }
+        if (await this.hasher.verify(newPassword, credentials.passwordHash)) {
+            return fail("VALIDATION", "A nova senha deve ser diferente da atual.");
+        }
+
+        const now = this.now();
+        const newHash = await this.hasher.hash(newPassword);
+        await this.credentialRepo.setPassword(actor.userId, newHash, now);
+        // Links de redefinição que ainda estavam abertos deixam de valer.
+        await this.credentialRepo.invalidateOpenTokens(actor.userId, now);
+
+        await auditSafely(this.auditRepo, actor, "ALTERAR_SENHA", "agent", actor.userId);
+        return ok({ userId: actor.userId });
+    }
+
     // Chamado a cada requisição pela camada de sessão: confirma que o agente ainda existe,
     // tem senha e não trocou de senha depois da emissão da sessão.
     async resolveActor(userId: number, issuedAt: Date): Promise<Result<Actor>> {

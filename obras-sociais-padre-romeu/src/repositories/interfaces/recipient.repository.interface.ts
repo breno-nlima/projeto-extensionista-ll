@@ -52,6 +52,7 @@ export interface RecipientSummary {
   name: string;
   cpf: string | null;
   address: string | null;
+   whatsappConsentAt: Date | null; 
 }
 
 export interface IRecipientRepository {

@@ -1,3 +1,4 @@
+import type { ImageAuthorization } from "@/business-rules/photo.rules";
 import type { IRecipientPhotoRepository } from "@/repositories/interfaces/recipient-photo.repository.interface";
 import type { IAuditLogRepository } from "@/repositories/interfaces/audit-log.repository.interface";
 import type { IFileStorage } from "@/services/interfaces/file-storage";
@@ -91,6 +92,31 @@ export class RecipientPhotoService {
             console.error(`Falha ao gerar o link da foto (beneficiário ${recipientId})`, error);
             return fail("EXTERNAL_FAILURE", "Não foi possível carregar a foto. Tente novamente.");
         }
+    }
+
+    async getImageStatus(
+        _actor: Actor,
+        recipientId: number
+    ): Promise<
+        Result<{
+            recipientId: number;
+            hasPhoto: boolean;
+            photoAllowed: boolean;
+            blockedReason: string | null;
+            authorization: ImageAuthorization;
+        }>
+    > {
+        const subject = await this.photoRepo.getSubject(recipientId);
+        if (!subject) return fail("NOT_FOUND", "Beneficiário não encontrado.");
+
+        const blockedReason = checkPhotoAllowed(subject.birthDate, subject.authorization, this.now());
+        return ok({
+            recipientId,
+            hasPhoto: subject.photoKey !== null,
+            photoAllowed: blockedReason === null,
+            blockedReason,
+            authorization: subject.authorization,
+        });
     }
 
     // Só o coordenador remove a foto (sem mexer na autorização).
