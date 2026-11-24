@@ -14,7 +14,12 @@ export interface AuditLog {
   dataHora: Date;
 }
 
+export interface FindByUserOptions {
+    limit?: number;
+    before?: Date; // só registros anteriores a este instante
+}
+
 export interface IAuditLogRepository {
-  register(data: CreateAuditLogInput): Promise<AuditLog>;
-  findByUser(usuarioId: number): Promise<AuditLog[]>;
+  register(data: CreateAuditLogInput): Promise<void>;
+  findByUser(usuarioId: number, options?: FindByUserOptions): Promise<AuditLog[]>;
 }
