@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import DesktopNavbar from "./DesktopNavbar";
 import DesktopHero from "./DesktopHero";
 import DesktopProjects from "./DesktopProjects";
@@ -12,53 +13,60 @@ import DesktopDonation from "./DesktopDonation";
 import DesktopContact from "./DesktopContact";
 import DesktopFooter from "./DesktopFooter";
 import DesktopAuthModal, { AuthView } from "./DesktopAuthModal";
+import { authApi } from "@/lib/api/endpoints";
+import type { ActorDto } from "@/lib/api/types";
 
 export default function DesktopPortal() {
+  const router = useRouter();
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authView, setAuthView] = useState<AuthView>("beneficiario");
+  const [authView, setAuthView] = useState<AuthView>("login");
+  const [actor, setActor] = useState<ActorDto | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    authApi
+      .me()
+      .then((me) => {
+        if (active) setActor(me);
+      })
+      .catch(() => {
+        if (active) setActor(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleOpenAuth = (view: AuthView) => {
+    if (actor) {
+      router.push("/painel");
+      return;
+    }
     setAuthView(view);
     setAuthModalOpen(true);
   };
 
   return (
     <div className="w-full min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
-      {/* 1. Header / Navbar de Navegação e Ações */}
-      <DesktopNavbar onOpenAuth={handleOpenAuth} />
+      <DesktopNavbar onOpenAuth={handleOpenAuth} isAuthenticated={actor !== null} />
 
-      {/* 2. Seção Quem Somos / Hero */}
       <DesktopHero />
-
-      {/* 3. Seção Nossos Projetos (8 Projetos Oficiais) */}
       <DesktopProjects />
-
-      {/* 4. Seção Objetivos de Desenvolvimento Sustentável (ODS da ONU) */}
       <DesktopODS />
-
-      {/* 5. Seção Galeria de Fotos (Nossas Ações - Slots Manuais) */}
       <DesktopGallery />
-
-      {/* 6. Seção In Memoriam Monsenhor Romeu Gusmão da Fonte */}
       <DesktopMemoriam />
-
-      {/* 7. Seção Transparência: Documentos e Relatórios */}
       <DesktopDocuments />
-
-      {/* 8. Banner de Doação / Doe Agora (PIX, SICOOB e Mercado Pago) */}
       <DesktopDonation />
-
-      {/* 9. Seção Contato e Localização com Mapa */}
       <DesktopContact />
-
-      {/* 10. Rodapé Institucional */}
       <DesktopFooter />
 
-      {/* Modais de Fluxo de Beneficiário, Pastoral e Cadastro do Figma */}
       <DesktopAuthModal
         isOpen={authModalOpen}
         initialView={authView}
         onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={() => {
+          authApi.me().then(setActor).catch(() => undefined);
+        }}
       />
     </div>
   );
