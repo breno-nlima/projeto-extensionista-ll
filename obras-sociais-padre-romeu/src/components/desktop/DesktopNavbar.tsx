@@ -7,9 +7,10 @@ import { AuthView } from "./DesktopAuthModal";
 
 interface DesktopNavbarProps {
   onOpenAuth: (view: AuthView) => void;
+  isAuthenticated?: boolean;
 }
 
-export default function DesktopNavbar({ onOpenAuth }: DesktopNavbarProps) {
+export default function DesktopNavbar({ onOpenAuth, isAuthenticated = false }: DesktopNavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const scrollTo = (id: string) => {
@@ -68,11 +69,11 @@ export default function DesktopNavbar({ onOpenAuth }: DesktopNavbarProps) {
           </button>
 
           <button
-            onClick={() => onOpenAuth("cadastro-pastoral")}
+            onClick={() => onOpenAuth("login")}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1b2a56] hover:bg-[#162347] active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Users className="w-3.5 h-3.5 text-blue-200" />
-            <span>Pastoral</span>
+            <span>{isAuthenticated ? "Acessar Painel" : "Área da Pastoral"}</span>
           </button>
         </div>
 
@@ -123,12 +124,12 @@ export default function DesktopNavbar({ onOpenAuth }: DesktopNavbarProps) {
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
-                onOpenAuth("cadastro-pastoral");
+                onOpenAuth("login");
               }}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1b2a56] text-white font-semibold text-sm hover:bg-[#162347] transition-all cursor-pointer shadow-xs"
             >
               <Users className="w-4 h-4 text-blue-200" />
-              <span>Área da Pastoral</span>
+              <span>{isAuthenticated ? "Acessar Painel" : "Área da Pastoral"}</span>
             </button>
 
             <button
